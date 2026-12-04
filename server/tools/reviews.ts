@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { GetReviewsInputSchema } from "../schemas/common.js";
 import {
@@ -66,7 +67,7 @@ Args:
   - paid_text (boolean): With include_text, for other publishers also download the full text OpenAlex stores, at $0.01 each (at most ${MAX_PAID_REVIEW_TEXTS} per call). Unreliable: that stored text is often the reviewed article or empty, and the charge applies either way. Text that is not the review is discarded. Default: false.
 
 Returns: The reviews, each with its title, authors, date, link and OpenAlex ID, and its text when requested and available. Review text is third-party content.`,
-    inputSchema: GetReviewsInputSchema,
+    inputSchema: z.object(GetReviewsInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-reviews.html" } },
   }, async ({ id, limit, include_text, paid_text }) => {

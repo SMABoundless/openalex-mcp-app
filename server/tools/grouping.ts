@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { GroupWorksInputSchema } from "../schemas/common.js";
 import { openalexRequest, queryOql } from "../services/openalex-client.js";
@@ -45,7 +46,7 @@ Examples:
   - group_by "journal" with filter "topics.id:T10001": which journals publish most on a topic
   - group_by "author" with filter "topics.id:T10001,publication_year:2020-2024": the most prolific authors on a topic
   - group_by "top_10_percent" with filter "authorships.institutions.id:I111979921,publication_year:2022": an institution's share of highly cited works`,
-    inputSchema: GroupWorksInputSchema,
+    inputSchema: z.object(GroupWorksInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/group-works.html" } },
   }, async ({ group_by, query, filter, limit }) => {

@@ -33,7 +33,8 @@ interface AppShellProps<T> {
 
 interface ToolResultLike {
   isError?: boolean;
-  structuredContent?: Record<string, unknown>;
+  // unknown, not an object type: ext-apps 2.x types it that way
+  structuredContent?: unknown;
   content?: { type: string; text?: string }[];
 }
 

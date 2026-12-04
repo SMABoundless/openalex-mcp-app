@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { AnalyzeWorksInputSchema } from "../schemas/common.js";
 import { WORK_LIST_FIELDS, REQUEST_CONCURRENCY } from "../constants.js";
@@ -45,7 +46,7 @@ Examples:
   - filter "topics.id:T10102,publication_year:2020-2024": a subject over five years
   - filter "authorships.institutions.id:I111979921,publication_year:2024": an institution's year
   - query "citation chaining": everything matching a phrase`,
-    inputSchema: AnalyzeWorksInputSchema,
+    inputSchema: z.object(AnalyzeWorksInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/analyze-works.html" } },
   }, async ({ query, filter, top }) => {

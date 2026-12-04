@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { AuthorSearchInputSchema, AuthorIdSchema, PaginationSchema, WorkSortSchema, FilterSchema, CursorSchema, DetailSchema } from "../schemas/common.js";
 import { AUTHOR_LIST_FIELDS } from "../constants.js";
@@ -44,7 +45,7 @@ Returns: Author profiles with names, current institution, publication counts, ci
 Examples:
   - "Fei-Fei Li" to find the computer vision researcher
   - "Smith" with filter "last_known_institutions.id:I27837315" for Smiths at a specific institution`,
-    inputSchema: AuthorSearchInputSchema,
+    inputSchema: z.object(AuthorSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-authors.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -86,7 +87,7 @@ Args:
   - id (string): Author identifier (OpenAlex ID or ORCID)
 
 Returns: Full author profile including name variants, affiliations with years, publication metrics (h-index, i10-index), citation counts, and research topics.`,
-    inputSchema: { id: AuthorIdSchema },
+    inputSchema: z.object({ id: AuthorIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-author.html" } },
   }, async ({ id }) => {
@@ -118,7 +119,7 @@ Args:
   - cursor (string, optional): For going past 10,000 results. Pass "*" to start, then the cursor from the previous response.
 
 Returns: List of works by the author.`,
-    inputSchema: {
+    inputSchema: z.object({
       id: AuthorIdSchema,
       filter: FilterSchema,
       sort: WorkSortSchema,
@@ -126,7 +127,7 @@ Returns: List of works by the author.`,
       page: PaginationSchema.shape.page,
       cursor: CursorSchema,
       detail: DetailSchema,
-    },
+    }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-author-works.html" } },
   }, async ({ id, filter, sort, limit, page, cursor, detail }) => {

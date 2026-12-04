@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { CHARACTER_LIMIT, DOCS_PAGE_LIMIT } from "../constants.js";
 import { toolResult, toolError, num } from "../services/format-utils.js";
@@ -35,12 +35,12 @@ Returns: The page as Markdown, with its address. A page longer than ${num(DOCS_P
 Which to read: oql for how to phrase a query and for examples; oql_spec for the exact rule behind an error; api_quick_reference for entity types and common filters; filtering, searching and grouping for those three in detail.
 
 Free. Reads the documentation site, not the OpenAlex API, so it uses none of the daily budget.`,
-    inputSchema: {
+    inputSchema: z.object({
       topic: z.enum(DOC_TOPIC_KEYS).describe("Which documentation page to read"),
       section: z.string().min(1).max(100).optional().describe(
         "Part of a heading. Only the sections whose heading contains it are returned (case does not matter)."
       ),
-    },
+    }),
     // Read-only, like every tool here, but the documentation is a fixed set of pages
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: "ui://openalex/read-docs.html" } },

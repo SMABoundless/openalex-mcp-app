@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { ResolveReferencesInputSchema } from "../schemas/common.js";
 import { WORK_LIST_FIELDS, REQUEST_CONCURRENCY, SEMANTIC_INTERVAL_MS, MAX_REFERENCES } from "../constants.js";
@@ -154,7 +155,7 @@ Returns: For each reference, in the order given, a status and the matching work 
   - Not found: nothing close enough in OpenAlex. This does not prove the reference is invented: OpenAlex is large but not complete, and books and older works are less well covered.
 
 Cost: references with an identifier are free. Each citation without one costs $0.001 to $0.003.`,
-    inputSchema: ResolveReferencesInputSchema,
+    inputSchema: z.object(ResolveReferencesInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/resolve-references.html" } },
   }, async ({ references }) => {

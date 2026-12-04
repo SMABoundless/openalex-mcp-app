@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { WorkSearchInputSchema, WorkIdSchema, PaginationSchema, CursorSchema, DetailSchema } from "../schemas/common.js";
 import { SEMANTIC_MAX_RESULTS, MAX_PER_PAGE } from "../constants.js";
@@ -74,7 +74,7 @@ Examples:
   - "CRISPR gene therapy" with filter "publication_year:2023"
   - "climate change" with filter "cited_by_count:>1000,type:review"
   - "machine learning healthcare" with sort "publication_date:desc"`,
-    inputSchema: WorkSearchInputSchema,
+    inputSchema: z.object(WorkSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-works.html" } },
   }, async ({ query, mode, rerank, detail, filter, sort, limit, page, cursor }) => {
@@ -142,7 +142,7 @@ Args:
   - id (string): Work identifier (OpenAlex ID, DOI, PMID or PMCID)
 
 Returns: Full work details including title, authors with affiliations, full abstract, citation count, reference count, open access status, and topics.`,
-    inputSchema: { id: WorkIdSchema },
+    inputSchema: z.object({ id: WorkIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-work.html" } },
   }, async ({ id }) => {
@@ -174,7 +174,7 @@ Args:
   - detail (string): "full" (default) or "brief", which leaves out abstracts and topics
 
 Returns: List of works that cite the specified work, plus its total citation count.`,
-    inputSchema: {
+    inputSchema: z.object({
       id: WorkIdSchema,
       limit: PaginationSchema.shape.limit,
       page: PaginationSchema.shape.page,
@@ -183,7 +183,7 @@ Returns: List of works that cite the specified work, plus its total citation cou
         .describe("Sort order for citing works"),
       cursor: CursorSchema,
       detail: DetailSchema,
-    },
+    }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-citations.html" } },
   }, async ({ id, limit, page, sort, cursor, detail }) => {
@@ -243,12 +243,12 @@ Args:
   - detail (string): "full" (default) or "brief", which leaves out abstracts and topics
 
 Returns: List of works cited in the specified work's references.`,
-    inputSchema: {
+    inputSchema: z.object({
       id: WorkIdSchema,
       limit: PaginationSchema.shape.limit,
       page: PaginationSchema.shape.page,
       detail: DetailSchema,
-    },
+    }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-references.html" } },
   }, async ({ id, limit, page, detail }) => {
@@ -297,12 +297,12 @@ Args:
   - detail (string): "full" (default) or "brief", which leaves out abstracts and topics
 
 Returns: List of works related to the specified work.`,
-    inputSchema: {
+    inputSchema: z.object({
       id: WorkIdSchema,
       limit: PaginationSchema.shape.limit,
       page: PaginationSchema.shape.page,
       detail: DetailSchema,
-    },
+    }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-related-works.html" } },
   }, async ({ id, limit, page, detail }) => {

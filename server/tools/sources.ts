@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { SourceSearchInputSchema, SourceIdSchema } from "../schemas/common.js";
 import { SOURCE_LIST_FIELDS } from "../constants.js";
@@ -35,7 +36,7 @@ Returns: Sources with type, publisher, ISSN, counts, h-index, open access status
 Examples:
   - "PeerJ"
   - "ecology" with filter "type:journal,is_oa:true,apc_usd:0"`,
-    inputSchema: SourceSearchInputSchema,
+    inputSchema: z.object(SourceSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-sources.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -76,7 +77,7 @@ Args:
   - id (string): Source identifier (OpenAlex ID or ISSN)
 
 Returns: Full source profile including publisher, ISSNs, open access status, article processing charge, metrics, top topics and yearly output.`,
-    inputSchema: { id: SourceIdSchema },
+    inputSchema: z.object({ id: SourceIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-source.html" } },
   }, async ({ id }) => {
