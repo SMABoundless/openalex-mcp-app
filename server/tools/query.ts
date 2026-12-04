@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { QueryInputSchema } from "../schemas/common.js";
 import { openalexPost, extractPagination, OpenAlexError } from "../services/openalex-client.js";
@@ -94,7 +95,7 @@ Returns: For a list, the records. For a table, one row per group with each numbe
 Cost: the same as the equivalent search, $0.0001, or $0.001 when the query searches text. A refused query is free and its error says how to fix it, so correct it and try again.
 
 OQL is under active development at OpenAlex, so syntax can change. Trust the error messages over this description.`,
-    inputSchema: QueryInputSchema,
+    inputSchema: z.object(QueryInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/query.html" } },
   }, async ({ oql, limit, page, detail }) => {

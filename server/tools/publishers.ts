@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { PublisherSearchInputSchema, PublisherIdSchema } from "../schemas/common.js";
 import { PUBLISHER_LIST_FIELDS, PUBLISHER_TOP_SOURCES } from "../constants.js";
@@ -37,7 +38,7 @@ Returns: Publishers with parent publisher, country, counts, h-index and OpenAlex
 Examples:
   - "Elsevier"
   - "university press" with filter "country_codes:GB"`,
-    inputSchema: PublisherSearchInputSchema,
+    inputSchema: z.object(PublisherSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-publishers.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -78,7 +79,7 @@ Args:
   - id (string): Publisher identifier (OpenAlex ID or ROR)
 
 Returns: The publisher's names, parent publisher, country, counts of works and citations, h-index, works per year, how many sources it publishes, its ${PUBLISHER_TOP_SOURCES} largest sources with their IDs, and its other OpenAlex records (for example, the same organisation as a funder).`,
-    inputSchema: { id: PublisherIdSchema },
+    inputSchema: z.object({ id: PublisherIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-publisher.html" } },
   }, async ({ id }) => {

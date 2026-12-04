@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { TopicSearchInputSchema, FunderSearchInputSchema, TopicIdSchema, FunderIdSchema } from "../schemas/common.js";
 import { TOPIC_LIST_FIELDS, FUNDER_LIST_FIELDS, PROFILE_YEARS } from "../constants.js";
@@ -37,7 +38,7 @@ Returns: Topics with their place in the hierarchy, description, keywords, counts
 Examples:
   - "bibliometrics"
   - "machine learning" with sort "works_count:desc"`,
-    inputSchema: TopicSearchInputSchema,
+    inputSchema: z.object(TopicSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-topics.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -74,7 +75,7 @@ Args:
   - id (string): Topic identifier: OpenAlex ID (T10102) or https://openalex.org/T10102
 
 Returns: The topic's place in the hierarchy (domain > field > subfield), description, all keywords, counts of works and citations, works per year, the other topics in the same subfield with their IDs, and a Wikipedia link.`,
-    inputSchema: { id: TopicIdSchema },
+    inputSchema: z.object({ id: TopicIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-topic.html" } },
   }, async ({ id }) => {
@@ -123,7 +124,7 @@ Returns: Funders with country, description, counts of funded works and awards, a
 Examples:
   - "National Science Foundation"
   - "cancer" with filter "country_code:GB"`,
-    inputSchema: FunderSearchInputSchema,
+    inputSchema: z.object(FunderSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-funders.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -164,7 +165,7 @@ Args:
   - id (string): Funder identifier (OpenAlex ID or ROR)
 
 Returns: The funder's names, country, description, counts of funded works, awards and citations, h-index, funded works per year, and its other OpenAlex records (for example, the same organisation as an institution).`,
-    inputSchema: { id: FunderIdSchema },
+    inputSchema: z.object({ id: FunderIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-funder.html" } },
   }, async ({ id }) => {

@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { FindKeywordsInputSchema, KeywordSearchInputSchema } from "../schemas/common.js";
 import { WORK_LIST_FIELDS, REQUEST_CONCURRENCY, MAX_KEYWORDS, KEYWORD_TOP_TITLES, SEED_KEYWORDS } from "../constants.js";
@@ -158,7 +159,7 @@ Args:
 Returns: Up to ${MAX_KEYWORDS} keywords, each with its ID, description, the other phrasings it covers, how many works carry it, and its ${KEYWORD_TOP_TITLES} most cited works. Read the titles before choosing: a keyword's name can be broader or narrower than it sounds.
 
 Cost: $0.001 per phrase, $0.01 for a description, and about $0.0001 per keyword returned.`,
-    inputSchema: FindKeywordsInputSchema,
+    inputSchema: z.object(FindKeywordsInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/find-keywords.html" } },
   }, async ({ phrases, description, per_phrase }) => {
@@ -287,7 +288,7 @@ With seeds, the result also says how many of them the search retrieves. For each
 If the sample is off topic, look at the per-part counts: a part whose keywords add far more than its words is usually carrying a keyword that is too broad.
 
 Cost: up to 3 requests per part plus 3, about $0.001 each when the part has words. Around 1 cent for a two-part search. A seed check adds 2 requests, plus 1 per part when any seed is missed.`,
-    inputSchema: KeywordSearchInputSchema,
+    inputSchema: z.object(KeywordSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/keyword-search.html" } },
   }, async ({ parts, from_year, to_year, types, open_access_only, language, sample_size, seeds }) => {

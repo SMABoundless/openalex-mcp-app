@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { ExportWorksInputSchema } from "../schemas/common.js";
 import { CHARACTER_LIMIT, EXPORT_MAX_RECORDS, EXPORT_TEXT_LIMIT } from "../constants.js";
@@ -81,7 +82,7 @@ Limits to tell the user about:
   - The numbers here cover identification only. Screening and inclusion counts for a PRISMA diagram come from the screening tool.
 
 Cost: about $0.0001 per 100 records, or $0.001 per 100 with a keyword query.`,
-    inputSchema: ExportWorksInputSchema,
+    inputSchema: z.object(ExportWorksInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/export-works.html" } },
   }, async ({ format, ids, query, filter, sort, max_records, abstracts, include_file }) => {

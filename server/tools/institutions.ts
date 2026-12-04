@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { InstitutionSearchInputSchema, InstitutionIdSchema, PaginationSchema, WorkSortSchema, FilterSchema, CursorSchema, DetailSchema } from "../schemas/common.js";
 import { INSTITUTION_LIST_FIELDS } from "../constants.js";
@@ -45,7 +46,7 @@ Examples:
   - "Northwestern University"
   - "Max Planck" with filter "country_code:DE"
   - "hospital" with filter "type:healthcare,country_code:US"`,
-    inputSchema: InstitutionSearchInputSchema,
+    inputSchema: z.object(InstitutionSearchInputSchema),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/search-institutions.html" } },
   }, async ({ query, filter, sort, limit, page }) => {
@@ -87,7 +88,7 @@ Args:
   - id (string): Institution identifier (OpenAlex ID or ROR)
 
 Returns: Full institution profile including name variants, location, type, research metrics, top research topics, and associated institutions.`,
-    inputSchema: { id: InstitutionIdSchema },
+    inputSchema: z.object({ id: InstitutionIdSchema }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-institution.html" } },
   }, async ({ id }) => {
@@ -119,7 +120,7 @@ Args:
   - cursor (string, optional): For going past 10,000 results. Pass "*" to start, then the cursor from the previous response.
 
 Returns: List of works from the institution.`,
-    inputSchema: {
+    inputSchema: z.object({
       id: InstitutionIdSchema,
       filter: FilterSchema,
       sort: WorkSortSchema,
@@ -127,7 +128,7 @@ Returns: List of works from the institution.`,
       page: PaginationSchema.shape.page,
       cursor: CursorSchema,
       detail: DetailSchema,
-    },
+    }),
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: { ui: { resourceUri: "ui://openalex/get-institution-works.html" } },
   }, async ({ id, filter, sort, limit, page, cursor, detail }) => {
