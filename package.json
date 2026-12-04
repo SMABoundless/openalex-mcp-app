@@ -12,7 +12,8 @@
     "test": "tsx --test test/*.test.ts test/integration/*.test.ts",
     "test:live": "tsx --test test/live/*.test.ts",
     "start": "node dist/server/index.js",
-    "dev": "concurrently --raw \"tsc -p tsconfig.json --watch\" \"tsx scripts/build-ui.ts --watch\""
+    "dev": "concurrently --raw \"tsc -p tsconfig.json --watch\" \"tsx scripts/build-ui.ts --watch\"",
+    "preview": "tsc --ignoreConfig --noEmit --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --target ES2022 --types node scripts/preview.ts && tsx scripts/preview.ts"
   },
   "keywords": [
     "mcp",
