@@ -34,3 +34,5 @@ jobs:
       - run: npm test
       # Type-checks the views against the server's output types, then builds everything
       - run: npm run build
+      # Type-checks the preview data against the output types and fails if a view has none
+      - run: npm run preview
