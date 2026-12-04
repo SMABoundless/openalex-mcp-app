@@ -40,7 +40,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "concurrently": "^10.0.7",
-    "preact": "^10.29.1",
+    "preact": "^11.2.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.0.8",
