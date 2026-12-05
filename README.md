@@ -142,12 +142,48 @@ Requests without the right secret get a 401. `/health` stays open so the host ca
 | `MCP_AUTH_TOKEN` | Shared secret required on `/mcp` when using the HTTP transport | none (open) |
 | `TRANSPORT` | `stdio` or `http` | `stdio` |
 | `PORT` | Port for the HTTP transport | `3000` |
+| `FULL_TEXT_LINKS` | Where "Full text" links go: `libkey`, `resolver` or `off` | `libkey`, or `resolver` when `LINK_RESOLVER_URL` is set |
+| `LIBKEY_LIBRARY_ID` | Your library's LibKey number, to skip LibKey's "choose your library" step | none |
+| `LINK_RESOLVER_URL` | Your library's link resolver or proxy; see [Full-text links](#full-text-links) | none |
+| `FULL_TEXT_LINK_NAME` | What the link's destination is called, e.g. `Example University Library` | `LibKey`, or `library link resolver` |
 
 ## Links, full text and copying
 
 - **Links open through the host.** Views run in a sandboxed frame, so a click on any link is handed to the host application to open. If the host refuses, the view shows the address with a copy button.
-- **Full text.** Each work with a DOI has a "Full text" link to [LibKey](https://libkey.io), which sends the reader to a copy through their own library, or to an open access copy. It is a plain link: nothing is loaded or sent until someone clicks it, and no library is named in it.
+- **Full text.** Each work has a "Full text" link that sends the reader to a copy through a library. By default it goes to [LibKey](https://libkey.io) and names no library; see [Full-text links](#full-text-links) to point it at your own library, or to turn it off. It is a plain link: nothing is loaded or sent until someone clicks it.
 - **Copy buttons** on queries, DOIs and IDs. The server declares the `clipboardWrite` permission the sandbox requires; where a host withholds it, the button reports that the copy failed.
+
+## Full-text links
+
+The "Full text" link appears on result cards, in a single work's view and text, and as a column in CSV exports. Four settings, all optional, decide where it goes. Set them where you set `OPENALEX_API_KEY`: the `env` block of your MCP client's configuration, or the environment of the HTTP service.
+
+| You want | Set | A work's link becomes |
+|---|---|---|
+| LibKey, each reader choosing their own library (the default) | nothing | `https://libkey.io/10.7717/peerj.4375` |
+| LibKey for one library | `LIBKEY_LIBRARY_ID=603` | `https://libkey.io/libraries/603/10.7717/peerj.4375` |
+| Your library's link resolver | `LINK_RESOLVER_URL=https://resolver.example.edu/openurl` | that address with an OpenURL request for the work added |
+| Your library's proxy, or any other address | `LINK_RESOLVER_URL=https://ezproxy.example.edu/login?url=https://doi.org/{doi}` | the address with the work's details filled in |
+| No full-text link | `FULL_TEXT_LINKS=off` | none; the DOI and open access links remain |
+
+- **LibKey** is a service libraries subscribe to. With no library number, a reader picks their library the first time and LibKey remembers it in their browser. Your library's number is the one after `/libraries/` in the LibKey or BrowZine addresses your library uses; ask your library if you cannot find it. LibKey links need a DOI, so works without one have no link.
+- **A link resolver** (Alma or Primo, SFX, 360 Link, EBSCO Full Text Finder and others) takes an [OpenURL](https://en.wikipedia.org/wiki/OpenURL). Give its base address with no placeholders, and the app adds the work's DOI, PMID, title, journal, year, volume, issue, first page and first author's family name, as far as it knows them. A base address that already has a query, such as `...?vid=01EX:VIEW`, keeps it. A resolver can find a work by its title, so works without a DOI get a link too.
+- **A template** is an address with placeholders in braces: `{doi}`, `{doi_url}` (the whole `https://doi.org/...` address, encoded for use as a query value), `{pmid}`, `{title}`, `{journal}`, `{year}`, `{author}`, `{volume}`, `{issue}`, `{page}` and `{openalex_id}`. A work that lacks something the template asks for gets no link.
+- **The name** in `FULL_TEXT_LINK_NAME` is what readers see, as in "Full text through your library (Example University Library)".
+- **`FULL_TEXT_LINKS`** is only needed to turn links off, or to use LibKey while `LINK_RESOLVER_URL` is set.
+
+In Claude Desktop, for example:
+
+```json
+"env": {
+  "OPENALEX_API_KEY": "your-key",
+  "LINK_RESOLVER_URL": "https://resolver.example.edu/openurl",
+  "FULL_TEXT_LINK_NAME": "Example University Library"
+}
+```
+
+A setting the app cannot use (a library number that is not a number, an address that is not `http` or `https`, an unknown placeholder) is ignored, and the server says so in its log when it starts. In CSV exports the column is `full_text_libkey` for LibKey and `full_text_link` for a resolver, and is left out when links are off.
+
+The setting belongs to the installation, not to each reader: everyone who uses one server gets the same kind of link. A shared HTTP server for people at different institutions is best left on the default.
 
 ## Exporting
 

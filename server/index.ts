@@ -5,6 +5,7 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "./create-server.js";
 import { MCP_AUTH_TOKEN, isAuthorized } from "./auth.js";
+import { describeFullTextConfig, fullTextConfig } from "./services/full-text.js";
 
 // ============================================
 // Stdio transport (default, for Claude Desktop)
@@ -64,6 +65,11 @@ if (!process.env.OPENALEX_API_KEY?.trim()) {
     "requests per day without a key. Get a free key at https://openalex.org/settings/api"
   );
 }
+
+// Where "Full text" links go. A setting that cannot be used is ignored, and said so here.
+const fullText = fullTextConfig();
+for (const warning of fullText.warnings) console.error(`Warning: ${warning}`);
+if (fullText.mode !== "libkey" || fullText.libraryId) console.error(describeFullTextConfig(fullText));
 
 if (transport === "http" && !MCP_AUTH_TOKEN) {
   console.error(

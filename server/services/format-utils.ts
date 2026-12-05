@@ -1,5 +1,6 @@
 import { ABSTRACT_SNIPPET_LENGTH, CHARACTER_LIMIT, LIST_AUTHORS, WORK_LIST_FIELDS, WORK_BRIEF_FIELDS } from "../constants.js";
 import type { Author, Institution, Work, CountByYear } from "../types.js";
+import { fullTextLink } from "./full-text.js";
 import type {
   AuthorOutput,
   InstitutionOutput,
@@ -123,7 +124,20 @@ export function formatWorkJson(work: Work, options: { compact?: boolean; brief?:
       id: t.id,
       score: t.score ?? null
     })),
-    referenced_works_count: work.referenced_works_count ?? work.referenced_works?.length ?? 0
+    referenced_works_count: work.referenced_works_count ?? work.referenced_works?.length ?? 0,
+    full_text: fullTextLink({
+      doi: work.doi,
+      pmid: work.ids?.pmid,
+      title: work.display_name || work.title,
+      journal: source?.display_name,
+      year: work.publication_year,
+      author: authorships[0]?.author?.display_name,
+      volume: work.biblio?.volume,
+      issue: work.biblio?.issue,
+      firstPage: work.biblio?.first_page,
+      type: work.type,
+      id: work.id
+    })
   };
 }
 
@@ -178,8 +192,7 @@ export function workDetailMarkdown(w: WorkOutput): string {
       : "**Open access:** no"
   );
   if (w.doi) lines.push(`**DOI:** ${w.doi}`);
-  const libkey = libkeyUrl(w.doi);
-  if (libkey) lines.push(`**Full text via the reader's library (LibKey):** ${libkey}`);
+  if (w.full_text) lines.push(`**Full text via the reader's library (${w.full_text.via}):** ${w.full_text.url}`);
   lines.push(`**OpenAlex ID:** ${shortId(w.id)}`);
   if (w.topics.length > 0) lines.push(`**Topics:** ${w.topics.map(t => t.name).join(", ")}`);
   if (w.abstract) lines.push("", `**Abstract:** ${w.abstract}`);
@@ -392,12 +405,6 @@ export function rerankNote(options: {
 export function workListShape(detail: "full" | "brief" | undefined): { select: string; options: { compact: true; brief: boolean } } {
   const brief = detail === "brief";
   return { select: brief ? WORK_BRIEF_FIELDS : WORK_LIST_FIELDS, options: { compact: true, brief } };
-}
-
-/** A LibKey link for a DOI: full text through the reader's own library, or an open copy. Null without a DOI. */
-export function libkeyUrl(doi: string | null | undefined): string | null {
-  const bare = (doi ?? "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
-  return /^10\.\d{4,9}\/\S+$/.test(bare) ? `https://libkey.io/${bare}` : null;
 }
 
 /** One line giving a result's query in OQL and what it is for. */

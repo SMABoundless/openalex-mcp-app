@@ -1,5 +1,5 @@
 import type { WorkOutput } from "../../../server/output-types";
-import { formatAuthors, formatNumber, doiUrl, libkeyUrl } from "../utils/format";
+import { formatAuthors, formatNumber, doiUrl } from "../utils/format";
 import { OABadge } from "./OABadge";
 
 interface WorkCardProps {
@@ -13,7 +13,8 @@ interface WorkCardProps {
 }
 
 export function WorkCard({ work, compact, selected, onToggle, selectionFull }: WorkCardProps) {
-  const fullText = libkeyUrl(work.doi);
+  // Built by the server, which knows where this installation sends readers for full text
+  const fullText = work.full_text;
   return (
     <div class={`card${onToggle ? " card-selectable" : ""}${selected ? " card-selected" : ""}`}>
       {onToggle && (
@@ -47,7 +48,7 @@ export function WorkCard({ work, compact, selected, onToggle, selectionFull }: W
         </span>
         <OABadge status={work.open_access.status} url={work.open_access.url} />
         {fullText && (
-          <a class="text-link" href={fullText} target="_blank" rel="noopener noreferrer" title="Full text through your library, via LibKey">
+          <a class="text-link" href={fullText.url} target="_blank" rel="noopener noreferrer" title={`Full text through your library, via ${fullText.via}`}>
             Full text
           </a>
         )}

@@ -12,7 +12,8 @@
 //
 // Pure (no network), so it can be tested directly.
 import type { Work } from "../types.js";
-import { libkeyUrl, reconstructAbstract } from "./format-utils.js";
+import { reconstructAbstract } from "./format-utils.js";
+import { fullTextConfig, fullTextUrl, type FullTextConfig } from "./full-text.js";
 import { shortId } from "./openalex-client.js";
 
 const CRLF = "\r\n";
@@ -221,18 +222,27 @@ export function toBibtex(records: ExportRecord[]): string {
 // CSV
 // ============================================
 
-export const CSV_COLUMNS = [
-  "openalex_id", "type", "title", "authors", "source", "year", "date", "volume", "issue", "pages",
-  "doi", "pmid", "cited_by_count", "open_access", "url", "full_text_libkey", "abstract"
-] as const;
+/**
+ * The CSV's columns. The full-text column is named for where its links go:
+ * full_text_libkey for LibKey, full_text_link for a library's own resolver.
+ * It is left out when full-text links are turned off.
+ */
+export function csvColumns(config: FullTextConfig = fullTextConfig()): string[] {
+  const fullText = config.mode === "off" ? [] : [config.mode === "resolver" ? "full_text_link" : "full_text_libkey"];
+  return [
+    "openalex_id", "type", "title", "authors", "source", "year", "date", "volume", "issue", "pages",
+    "doi", "pmid", "cited_by_count", "open_access", "url", ...fullText, "abstract"
+  ];
+}
 
 /** RFC 4180: quote a value that holds a comma, quote or line break, doubling its quotes. */
 export function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-export function toCsv(records: ExportRecord[]): string {
-  const rows = [CSV_COLUMNS.join(",")];
+export function toCsv(records: ExportRecord[], config: FullTextConfig = fullTextConfig()): string {
+  const rows = [csvColumns(config).join(",")];
+  const linked = config.mode !== "off";
   for (const r of records) {
     rows.push([
       r.id,
@@ -250,7 +260,10 @@ export function toCsv(records: ExportRecord[]): string {
       String(r.citedByCount),
       r.oaStatus ?? "",
       r.url,
-      libkeyUrl(r.doi) ?? "",
+      ...(linked ? [fullTextUrl({
+        doi: r.doi, pmid: r.pmid, title: r.title, journal: r.source, year: r.year, author: r.authors[0],
+        volume: r.volume, issue: r.issue, firstPage: r.firstPage, type: r.type, id: r.id
+      }, config) ?? ""] : []),
       r.abstract ?? ""
     ].map(csvCell).join(","));
   }
