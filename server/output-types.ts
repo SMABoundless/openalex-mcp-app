@@ -24,6 +24,14 @@ export interface YearCount {
 
 // ---------- Works ----------
 
+// Where a reader can get the full text through a library: LibKey by default,
+// or the link resolver or proxy the app was set up with. `via` names the
+// destination, e.g. "LibKey" or "Example University Library".
+export interface FullTextLink {
+  url: string;
+  via: string;
+}
+
 export interface WorkAuthorOutput {
   name: string;
   id: string;
@@ -51,6 +59,8 @@ export interface WorkOutput {
   abstract_truncated: boolean;
   topics: { name: string; id: string; score: number | null }[];
   referenced_works_count: number;
+  // null when the work cannot be linked (no DOI, for example) or links are turned off
+  full_text: FullTextLink | null;
 }
 
 // `oql` on a result is the query that produced it, written in OpenAlex's query

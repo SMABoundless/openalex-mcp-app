@@ -11,7 +11,7 @@ import {
   toBibtex,
   csvCell,
   toCsv,
-  CSV_COLUMNS,
+  csvColumns,
   dedupeRecords,
   exportFile,
   groupIdentifiers,
@@ -142,7 +142,8 @@ test("CSV quotes what needs quoting and has one row per record plus a header", (
   assert.equal(csvCell("two\nlines"), '"two\nlines"');
   const csv = toCsv([record(), record({ id: "W2", doi: null, firstPage: "10", lastPage: "20" })]);
   const rows = csv.split("\r\n");
-  assert.equal(rows[0], CSV_COLUMNS.join(","));
+  assert.equal(rows[0], csvColumns().join(","));
+  assert.ok(rows[0].includes(",full_text_libkey,"), "the default full-text column keeps its name");
   assert.equal(rows.length, 4, "header, two records, and an empty string after the final line break");
   assert.match(rows[1], /^W2741809807,article,The state of OA: a large-scale analysis,Heather Piwowar; Vincent Larivière,PeerJ,2018,/);
   assert.match(rows[1], /https:\/\/libkey\.io\/10\.7717\/peerj\.4375/);

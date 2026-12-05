@@ -4,12 +4,12 @@ import { AppShell } from "./shared/components/AppShell";
 import { MetricBadge } from "./shared/components/MetricBadge";
 import { OABadge } from "./shared/components/OABadge";
 import { CopyButton } from "./shared/components/CopyButton";
-import { doiUrl, libkeyUrl, shortId } from "./shared/utils/format";
+import { doiUrl, shortId } from "./shared/utils/format";
 import "./shared/styles/base.css";
 import "./shared/styles/components.css";
 
 function WorkDetail({ work }: { work: WorkOutput }) {
-  const fullText = libkeyUrl(work.doi);
+  const fullText = work.full_text;
   return (
     <div class="detail-container">
       <h1 class="detail-title">
@@ -73,7 +73,7 @@ function WorkDetail({ work }: { work: WorkOutput }) {
           )}
           {fullText && (
             <li class="id-row">
-              <a href={fullText} target="_blank" rel="noopener noreferrer" class="external-link">Full text through your library (LibKey)</a>
+              <a href={fullText.url} target="_blank" rel="noopener noreferrer" class="external-link">Full text through your library ({fullText.via})</a>
             </li>
           )}
           <li class="id-row">

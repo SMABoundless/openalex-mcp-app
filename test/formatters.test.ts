@@ -10,7 +10,6 @@ import {
   listText,
   firstIndex,
   rerankNote,
-  libkeyUrl,
   workListShape
 } from "../server/services/format-utils.js";
 import { ABSTRACT_SNIPPET_LENGTH, CHARACTER_LIMIT, LIST_AUTHORS, WORK_BRIEF_FIELDS, WORK_LIST_FIELDS } from "../server/constants.js";
@@ -245,20 +244,13 @@ test("rerankNote says when re-ranking was applied, and why when it was asked for
   assert.match(rerankNote(base), /past them/);
 });
 
-test("libkeyUrl builds a link from a DOI in either form and refuses anything else", () => {
-  assert.equal(libkeyUrl("https://doi.org/10.7717/peerj.4375"), "https://libkey.io/10.7717/peerj.4375");
-  assert.equal(libkeyUrl("10.7717/peerj.4375"), "https://libkey.io/10.7717/peerj.4375");
-  assert.equal(libkeyUrl(null), null);
-  assert.equal(libkeyUrl(""), null);
-  assert.equal(libkeyUrl("W2741809807"), null);
-  assert.equal(libkeyUrl("https://example.org/not-a-doi"), null);
-});
-
 test("the single-work text offers a LibKey link only when the work has a DOI", () => {
   const withDoi = workDetailMarkdown(formatWorkJson(makeWork()));
   assert.match(withDoi, /\(LibKey\):\*\* https:\/\/libkey\.io\/10\.1234\/example/);
   const without = workDetailMarkdown(formatWorkJson(makeWork({ doi: undefined })));
   assert.doesNotMatch(without, /LibKey/);
+  assert.deepEqual(formatWorkJson(makeWork()).full_text, { url: "https://libkey.io/10.1234/example", via: "LibKey" });
+  assert.equal(formatWorkJson(makeWork({ doi: undefined })).full_text, null);
 });
 
 test("brief detail leaves out abstracts and topics, and asks OpenAlex for neither", () => {

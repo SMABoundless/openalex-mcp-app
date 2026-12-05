@@ -67,6 +67,7 @@ const work = (n: number, over: Partial<WorkOutput> = {}): WorkOutput => ({
   abstract_truncated: n % 3 === 0,
   topics: [{ name: "Preview Data in Interface Design", id: "T90001", score: 0.98 }, { name: "Layout of Result Cards", id: "T90002", score: 0.71 }].slice(0, 2 - (n % 2)),
   referenced_works_count: 30 + n,
+  full_text: n % 3 === 2 ? null : { url: `https://libkey.io/10.1234/preview.${n}`, via: "LibKey" },
   ...over,
 });
 

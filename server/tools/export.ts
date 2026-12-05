@@ -56,7 +56,7 @@ export function registerExportTools(server: McpServer): void {
 Formats:
   - ris (default): Zotero, EndNote, Mendeley, Covidence, Rayyan
   - bibtex: LaTeX and BibTeX-based tools
-  - csv: a spreadsheet, with a full-text link (LibKey) in each row
+  - csv: a spreadsheet, with a full-text link in each row (through LibKey, unless this server is set up for a library's own link resolver)
 
 Choose the works in one of two ways:
   - ids: a list of OpenAlex IDs, DOIs, PMIDs or PMCIDs, for works already found
