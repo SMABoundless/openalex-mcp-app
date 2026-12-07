@@ -31,7 +31,7 @@ Ask your assistant to search the literature, look up a paper, follow its citatio
 | `openalex_get_funder` | One funder by OpenAlex ID or ROR: metrics, awards, funded works per year |
 | `openalex_group_works` | Count works by year, type, open access status, author, institution, country, journal, publisher, funder, subject, keyword, language and more |
 | `openalex_analyze_works` | One-call overview of a set of works: total, mean and median citations, field-weighted impact, output per year, open access share, leading fields, authors, institutions, countries, journals and funders, international co-authorship, most cited works |
-| `openalex_resolve_references` | Check up to 25 references (DOIs, PMIDs, PMCIDs or citations in any style) against OpenAlex and flag retracted ones |
+| `openalex_resolve_references` | Check up to 25 references (DOIs, PMIDs, PMCIDs or citations in any style) against OpenAlex and flag retracted, withdrawn or removed ones. OpenAlex hides these from ordinary searches; this tool asks for them |
 | `openalex_get_reviews` | Open peer reviews linked to a work, with their text where the publisher serves it (eLife, Review Commons) |
 | `openalex_query` | Run a query written in OQL, OpenAlex's query language: several numbers at once, two-way breakdowns, thresholds, and lists of authors, institutions, publishers or funders |
 | `openalex_find_keywords` | Find the OpenAlex keywords that fit a topic, from key phrases or a description, with each keyword's most cited works |

@@ -32,6 +32,7 @@ function ReferenceRow({ item }: { item: ResolvedReference }) {
         <span class="muted">{item.index}.</span>
         <span class={`badge ${status.cls}`}>{status.label}</span>
         {item.is_retracted && <span class="badge status-bad">Retracted</span>}
+        {item.is_withdrawn && <span class="badge status-bad">Withdrawn or removed</span>}
         {item.method && <span class="muted">{METHOD[item.method]}</span>}
       </div>
       <div class="card-meta reference-input">{item.input}</div>
@@ -72,6 +73,7 @@ function References({ data }: { data: ResolveReferencesOutput }) {
         <MetricBadge label="Not found" value={s.not_found} />
         {s.errors > 0 && <MetricBadge label="Not checked" value={s.errors} />}
         {s.retracted > 0 && <MetricBadge label="Retracted" value={s.retracted} />}
+        {s.withdrawn > 0 && <MetricBadge label="Withdrawn or removed" value={s.withdrawn} />}
       </section>
       {data.results.map((r) => <ReferenceRow key={r.index} item={r} />)}
       <p class="muted table-note">

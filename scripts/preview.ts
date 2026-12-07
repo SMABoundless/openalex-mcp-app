@@ -304,13 +304,13 @@ const keywordSearch: KeywordSearchOutput = {
 
 const references: ResolveReferencesOutput = {
   results: [
-    { index: 1, input: "Example A, Sample B. An invented study of sample titles in preview data. J Preview Data. 2025. doi:10.1234/preview.0", status: "matched", method: "doi", work: work(0), is_retracted: false, title_similarity: 1, notes: [] },
-    { index: 2, input: "Sample B (2024) Placeholder findings on the layout of result cards.", status: "likely", method: "title_search", work: work(1), is_retracted: true, title_similarity: 0.86, notes: ["This work has been retracted."] },
-    { index: 3, input: "Placeholder C. Example record with a longer title, 2023.", status: "possible", method: "semantic_search", work: work(2), is_retracted: false, title_similarity: 0.48, notes: ["The year in the reference differs from the work's."] },
-    { index: 4, input: "Invented D. A paper that does not exist anywhere. 2022.", status: "not_found", method: null, work: null, is_retracted: false, title_similarity: null, notes: [] },
-    { index: 5, input: "doi:10.1234/broken", status: "error", method: null, work: null, is_retracted: false, title_similarity: null, notes: ["The lookup failed; try again."] },
+    { index: 1, input: "Example A, Sample B. An invented study of sample titles in preview data. J Preview Data. 2025. doi:10.1234/preview.0", status: "matched", method: "doi", work: work(0), is_retracted: false, is_withdrawn: false, title_similarity: 1, notes: [] },
+    { index: 2, input: "Sample B (2024) Placeholder findings on the layout of result cards.", status: "likely", method: "title_search", work: work(1), is_retracted: true, is_withdrawn: false, title_similarity: 0.86, notes: ["This work has been retracted."] },
+    { index: 3, input: "Placeholder C. Example record with a longer title, 2023.", status: "possible", method: "semantic_search", work: work(2), is_retracted: false, is_withdrawn: false, title_similarity: 0.48, notes: ["The year in the reference differs from the work's."] },
+    { index: 4, input: "Invented D. A paper that does not exist anywhere. 2022.", status: "not_found", method: null, work: null, is_retracted: false, is_withdrawn: false, title_similarity: null, notes: [] },
+    { index: 5, input: "doi:10.1234/broken", status: "error", method: null, work: null, is_retracted: false, is_withdrawn: false, title_similarity: null, notes: ["The lookup failed; try again."] },
   ],
-  summary: { total: 5, matched: 1, likely: 1, possible: 1, not_found: 1, errors: 1, retracted: 1 },
+  summary: { total: 5, matched: 1, likely: 1, possible: 1, not_found: 1, errors: 1, retracted: 1, withdrawn: 0 },
 };
 
 const reviews: GetReviewsOutput = {

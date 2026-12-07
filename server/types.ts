@@ -120,6 +120,8 @@ export interface Work {
   keywords?: Keyword[];
   
   is_retracted?: boolean;
+  /** Retracted, withdrawn or removed. OpenAlex leaves these out of searches unless asked. */
+  is_pulled?: boolean;
   language?: string | null;
 
   // Related works
