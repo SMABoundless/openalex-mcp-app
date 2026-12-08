@@ -217,3 +217,11 @@ test("parseReference recognises a PMCID, alone or inside a citation", () => {
   // A DOI still wins when a citation has both
   assert.equal(parseReference(`${STATE_OF_OA} doi:10.7717/peerj.4375 PMCID: PMC5815332`).id?.kind, "doi");
 });
+
+test("publisher stamps for withdrawn and removed works are not counted as title words", () => {
+  assert.equal(titleWithoutNotes("WITHDRAWN: Mixed methods sampling"), "Mixed methods sampling");
+  assert.equal(titleWithoutNotes("WITHDRAWN - Mixed methods sampling"), "Mixed methods sampling");
+  assert.equal(titleWithoutNotes("Removed: Mixed methods sampling"), "Mixed methods sampling");
+  assert.equal(titleWithoutNotes("Withdrawn patients in mixed methods sampling"), "Withdrawn patients in mixed methods sampling");
+  assert.equal(titleSimilarity("WITHDRAWN: Mixed methods sampling typology", "Smith J. Mixed methods sampling typology. 2007."), 1);
+});

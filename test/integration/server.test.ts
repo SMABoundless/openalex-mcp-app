@@ -206,6 +206,51 @@ test("resolve_references finds a work by DOI, flags a retraction, and reports a 
   });
 });
 
+test("resolve_references asks for pulled works when searching by title, and flags retracted and withdrawn ones", async () => {
+  const sameAuthor = [{ author_position: "first", author: { id: "https://openalex.org/A8", display_name: "Ada Example8" }, institutions: [] }];
+  const routes: Route[] = [
+    {
+      name: "retracted, found only with pulled works",
+      match: get("/works", { include_pulled: "true", filter: /title\.search:.*example citations/ }),
+      reply: list([work(7, { display_name: "RETRACTED: A study of example citations in sample references", is_retracted: true, is_pulled: true })]),
+    },
+    {
+      name: "withdrawn preprint",
+      match: get("/works", { include_pulled: "true", filter: /title\.search:.*preview cards/ }),
+      reply: list([work(8, { display_name: "WITHDRAWN: Notes toward sample layouts of preview cards", is_pulled: true })]),
+    },
+    {
+      name: "published paper with a withdrawn twin",
+      match: get("/works", { include_pulled: "true", filter: /title\.search:.*twin records/ }),
+      reply: list([
+        work(5, { display_name: "Removed: Sample findings about twin records in catalogues", is_pulled: true, authorships: sameAuthor, publication_year: 2023 }),
+        work(9, { display_name: "Sample findings about twin records in catalogues", authorships: sameAuthor, publication_year: 2023 }),
+      ]),
+    },
+  ];
+  await withServer(routes, async ({ client }) => {
+    const result = await client.callTool({ name: "openalex_resolve_references", arguments: { references: [
+      "Example7 A. A study of example citations in sample references. J Examples. 2022.",
+      "Example8 A. Notes toward sample layouts of preview cards. J Examples. 2023.",
+      "Example8 A. Sample findings about twin records in catalogues. J Examples. 2023.",
+    ] } });
+    const data = result.structuredContent as {
+      results: { status: string; method: string; is_retracted: boolean; is_withdrawn: boolean; notes: string[]; work: { id: string } }[];
+      summary: Record<string, number>;
+    };
+    assert.deepEqual(data.results.map(r => [r.status, r.method]), [["likely", "title_search"], ["likely", "title_search"], ["likely", "title_search"]]);
+    assert.deepEqual(data.results.map(r => [r.is_retracted, r.is_withdrawn]), [[true, false], [false, true], [false, false]]);
+    assert.match(data.results[1].notes[0], /withdrawn or removed/);
+    assert.equal(data.results[2].work.id, "https://openalex.org/W9", "the more cited of two equal matches is chosen");
+    assert.match(data.results[2].notes.join(" "), /also holds a record of this title that is retracted or withdrawn \(W5\)/);
+    assert.equal(data.summary.retracted, 1);
+    assert.equal(data.summary.withdrawn, 1);
+    assert.match(textOf(result), /· RETRACTED/);
+    assert.match(textOf(result), /· WITHDRAWN OR REMOVED/);
+    assert.match(textOf(result), /1 retracted\. 1 withdrawn or removed\./);
+  });
+});
+
 test("query checks the OQL first, passes on OpenAlex's fix hint, and does not run a refused query", async () => {
   const routes: Route[] = [{
     name: "check refuses",

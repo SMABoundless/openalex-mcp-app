@@ -397,6 +397,8 @@ export interface ResolvedReference {
   method: "doi" | "pmid" | "pmcid" | "openalex_id" | "title_search" | "semantic_search" | null;
   work: WorkOutput | null;
   is_retracted: boolean;
+  // Withdrawn or removed by its publisher, host or authors, without being retracted
+  is_withdrawn: boolean;
   // Share of the work's title words that appear in the reference, 0-1
   title_similarity: number | null;
   notes: string[];
@@ -412,6 +414,7 @@ export interface ResolveReferencesOutput {
     not_found: number;
     errors: number;
     retracted: number;
+    withdrawn: number;
   };
 }
 

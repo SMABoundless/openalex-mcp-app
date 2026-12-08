@@ -87,8 +87,9 @@ export function significantWords(text: string): Set<string> {
 }
 
 // Publishers append notes such as "(Retracted article. See vol 375, pg 445, 2010)"
-// to a title, or put "RETRACTED:" in front of it. Nobody cites those words.
-const TITLE_NOTE = /\s*[([][^()[\]]*\bretract[^()[\]]*[)\]]\s*$|^\s*retract(?:ed|ion)(?:\s+article)?\s*[:—–-]\s*/gi;
+// to a title, or put "RETRACTED:", "WITHDRAWN:" or "REMOVED:" in front of it.
+// Nobody cites those words.
+const TITLE_NOTE = /\s*[([][^()[\]]*\bretract[^()[\]]*[)\]]\s*$|^\s*(?:retract(?:ed|ion)(?:\s+article)?|withdrawn|removed)\s*[:—–-]\s*/gi;
 
 /** A title without any retraction note the publisher attached to it. */
 export function titleWithoutNotes(title: string): string {
