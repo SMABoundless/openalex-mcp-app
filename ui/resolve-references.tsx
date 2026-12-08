@@ -1,8 +1,12 @@
 import { render } from "preact";
+import { useState } from "preact/hooks";
 import type { ResolveReferencesOutput, ResolvedReference, ReferenceStatus } from "../server/output-types";
-import { AppShell } from "./shared/components/AppShell";
+import { AppShell, type ShellContext } from "./shared/components/AppShell";
 import { MetricBadge } from "./shared/components/MetricBadge";
+import { SelectionBar } from "./shared/components/SelectionBar";
 import { formatAuthors, formatNumber, doiUrl, shortId } from "./shared/utils/format";
+import { MAX_SELECTED, toggleSelected } from "./shared/utils/selection";
+import { confidentWorkIds } from "./shared/utils/references";
 import "./shared/styles/base.css";
 import "./shared/styles/components.css";
 
@@ -23,11 +27,29 @@ const METHOD: Record<NonNullable<ResolvedReference["method"]>, string> = {
   semantic_search: "by meaning",
 };
 
-function ReferenceRow({ item }: { item: ResolvedReference }) {
+interface ReferenceRowProps {
+  item: ResolvedReference;
+  selected: boolean;
+  onToggle: () => void;
+  selectionFull: boolean;
+}
+
+function ReferenceRow({ item, selected, onToggle, selectionFull }: ReferenceRowProps) {
   const status = STATUS[item.status];
   const work = item.work;
+  // Only a reference that matched a work has something to export
   return (
-    <div class="card">
+    <div class={`card${work ? " card-selectable" : ""}${work && selected ? " card-selected" : ""}`}>
+      {work && (
+        <input
+          type="checkbox"
+          class="card-check"
+          checked={selected}
+          disabled={!selected && selectionFull}
+          onChange={onToggle}
+          aria-label={`Select for export: reference ${item.index}, ${work.title}`}
+        />
+      )}
       <div class="metric-row">
         <span class="muted">{item.index}.</span>
         <span class={`badge ${status.cls}`}>{status.label}</span>
@@ -59,8 +81,11 @@ function ReferenceRow({ item }: { item: ResolvedReference }) {
   );
 }
 
-function References({ data }: { data: ResolveReferencesOutput }) {
+function References({ data, ctx }: { data: ResolveReferencesOutput; ctx: ShellContext }) {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set<string>());
   const s = data.summary;
+  const works = data.results.flatMap((r) => (r.work ? [r.work] : []));
+  const full = selected.size >= MAX_SELECTED;
   return (
     <div class="results-container">
       <header class="results-header">
@@ -75,7 +100,27 @@ function References({ data }: { data: ResolveReferencesOutput }) {
         {s.retracted > 0 && <MetricBadge label="Retracted" value={s.retracted} />}
         {s.withdrawn > 0 && <MetricBadge label="Withdrawn or removed" value={s.withdrawn} />}
       </section>
-      {data.results.map((r) => <ReferenceRow key={r.index} item={r} />)}
+      {works.length > 0 && (
+        <SelectionBar
+          works={works}
+          selected={selected}
+          onChange={setSelected}
+          ctx={ctx}
+          selectIds={confidentWorkIds(data.results)}
+          selectLabel="Select found and likely"
+          unselectLabel="Unselect found and likely"
+          selectTitle="Possible matches and retracted, withdrawn or removed works are left out; tick those by hand"
+        />
+      )}
+      {data.results.map((r) => (
+        <ReferenceRow
+          key={r.index}
+          item={r}
+          selected={r.work != null && selected.has(r.work.id)}
+          onToggle={() => r.work && setSelected((sel) => toggleSelected(sel, r.work!.id))}
+          selectionFull={full}
+        />
+      ))}
       <p class="muted table-note">
         "Not found" means nothing close enough is in OpenAlex. It does not prove a reference is invented: books and
         older works are less well covered.
@@ -86,7 +131,7 @@ function References({ data }: { data: ResolveReferencesOutput }) {
 
 render(
   <AppShell<ResolveReferencesOutput> toolName="openalex_resolve_references">
-    {(data) => <References data={data} />}
+    {(data, ctx) => <References data={data} ctx={ctx} />}
   </AppShell>,
   document.getElementById("app")!
 );

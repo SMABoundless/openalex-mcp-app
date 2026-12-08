@@ -23,6 +23,16 @@ interface SelectionBarProps {
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
   ctx: ShellContext;
+  /**
+   * The works the select button ticks, when that is not every work shown.
+   * The reference checker leaves out matches that still need checking.
+   */
+  selectIds?: string[];
+  /** What the select button says; "Select page" and "Unselect page" when not given */
+  selectLabel?: string;
+  unselectLabel?: string;
+  /** A tooltip for the select button, saying what it leaves out */
+  selectTitle?: string;
 }
 
 /**
@@ -30,12 +40,14 @@ interface SelectionBarProps {
  * untick the page, and buttons that export the ticked works as a file.
  * The file is made by the export tool, then handed to the host to save.
  */
-export function SelectionBar({ works, selected, onChange, ctx }: SelectionBarProps) {
+export function SelectionBar({ works, selected, onChange, ctx, selectIds, selectLabel, unselectLabel, selectTitle }: SelectionBarProps) {
   const [working, setWorking] = useState<Format | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
-  const pageIds = works.map((w) => w.id);
-  const pageTicked = allSelected(selected, pageIds);
+  // One work can sit in two rows of a reference list; count it once
+  const pageIds = [...new Set(works.map((w) => w.id))];
+  const buttonIds = selectIds ?? pageIds;
+  const pageTicked = allSelected(selected, buttonIds);
   const onPage = countSelected(selected, pageIds);
   const elsewhere = selected.size - onPage;
   const full = selected.size >= MAX_SELECTED;
@@ -67,10 +79,11 @@ export function SelectionBar({ works, selected, onChange, ctx }: SelectionBarPro
         <button
           type="button"
           class="copy-button"
-          onClick={() => onChange(pageTicked ? removeSelected(selected, pageIds) : addSelected(selected, pageIds))}
-          disabled={!pageTicked && full}
+          title={selectTitle}
+          onClick={() => onChange(pageTicked ? removeSelected(selected, buttonIds) : addSelected(selected, buttonIds))}
+          disabled={buttonIds.length === 0 || (!pageTicked && full)}
         >
-          {pageTicked ? "Unselect page" : "Select page"}
+          {pageTicked ? unselectLabel ?? "Unselect page" : selectLabel ?? "Select page"}
         </button>
         {!none && (
           <button type="button" class="copy-button" onClick={() => onChange(new Set())}>
