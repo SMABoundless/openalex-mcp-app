@@ -259,4 +259,4 @@ Layout:
 
 ## License
 
-MIT
+MIT; see [LICENSE](LICENSE). The bundled fonts keep their own licences, in `ui/shared/fonts/`.
