@@ -1,9 +1,9 @@
 import { render } from "preact";
 import type { AnalyzeWorksOutput, GroupOutput } from "../server/output-types";
-import { AppShell } from "./shared/components/AppShell";
+import { AppShell, type ShellContext } from "./shared/components/AppShell";
 import { MetricBadge } from "./shared/components/MetricBadge";
 import { BarChart } from "./shared/components/BarChart";
-import { WorkCard } from "./shared/components/WorkCard";
+import { SelectableWorks } from "./shared/components/SelectableWorks";
 import { QueryNote } from "./shared/components/QueryNote";
 import { formatNumber } from "./shared/utils/format";
 import "./shared/styles/base.css";
@@ -24,7 +24,7 @@ function Ranking({ title, groups }: { title: string; groups: GroupOutput[] }) {
   );
 }
 
-function Summary({ data }: { data: AnalyzeWorksOutput }) {
+function Summary({ data, ctx }: { data: AnalyzeWorksOutput; ctx: ShellContext }) {
   const scope = [data.query ? `matching "${data.query}"` : null, data.filter ? `filter: ${data.filter}` : null]
     .filter(Boolean)
     .join(" · ");
@@ -83,7 +83,7 @@ function Summary({ data }: { data: AnalyzeWorksOutput }) {
       {data.most_cited.length > 0 && (
         <section class="detail-section">
           <h3>Most Cited</h3>
-          {data.most_cited.map((w) => <WorkCard key={w.id} work={w} compact />)}
+          <SelectableWorks works={data.most_cited} ctx={ctx} compact />
         </section>
       )}
 
@@ -101,6 +101,6 @@ function Summary({ data }: { data: AnalyzeWorksOutput }) {
 }
 
 render(
-  <AppShell<AnalyzeWorksOutput> toolName="openalex_analyze_works">{(data) => <Summary data={data} />}</AppShell>,
+  <AppShell<AnalyzeWorksOutput> toolName="openalex_analyze_works">{(data, ctx) => <Summary data={data} ctx={ctx} />}</AppShell>,
   document.getElementById("app")!
 );

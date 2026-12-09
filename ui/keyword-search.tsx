@@ -1,8 +1,8 @@
 import { render } from "preact";
 import type { KeywordSearchOutput, SeedCheck } from "../server/output-types";
-import { AppShell } from "./shared/components/AppShell";
+import { AppShell, type ShellContext } from "./shared/components/AppShell";
 import { MetricBadge } from "./shared/components/MetricBadge";
-import { WorkCard } from "./shared/components/WorkCard";
+import { SelectableWorks } from "./shared/components/SelectableWorks";
 import { QueryNote } from "./shared/components/QueryNote";
 import { formatNumber } from "./shared/utils/format";
 import "./shared/styles/base.css";
@@ -61,7 +61,7 @@ function Seeds({ check }: { check: SeedCheck }) {
   );
 }
 
-function KeywordSearch({ data }: { data: KeywordSearchOutput }) {
+function KeywordSearch({ data, ctx }: { data: KeywordSearchOutput; ctx: ShellContext }) {
   return (
     <div class="results-container">
       <header class="results-header">
@@ -112,7 +112,7 @@ function KeywordSearch({ data }: { data: KeywordSearchOutput }) {
       {data.sample.length > 0 && (
         <section class="detail-section">
           <h3>Random Sample, to Check the Results Are on Topic</h3>
-          {data.sample.map((w) => <WorkCard key={w.id} work={w} />)}
+          <SelectableWorks works={data.sample} ctx={ctx} />
         </section>
       )}
 
@@ -122,6 +122,6 @@ function KeywordSearch({ data }: { data: KeywordSearchOutput }) {
 }
 
 render(
-  <AppShell<KeywordSearchOutput> toolName="openalex_keyword_search">{(data) => <KeywordSearch data={data} />}</AppShell>,
+  <AppShell<KeywordSearchOutput> toolName="openalex_keyword_search">{(data, ctx) => <KeywordSearch data={data} ctx={ctx} />}</AppShell>,
   document.getElementById("app")!
 );

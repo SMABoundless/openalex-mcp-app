@@ -204,7 +204,9 @@ Every view that lists works (search results, citing works, references, related w
 - `RIS`, `BibTeX` and `CSV` export the ticked works and ask the host to save the file. If the host cannot save it, the view offers the file's text to copy.
 - `Copy IDs` copies the ticked works' OpenAlex IDs, one per line.
 
-The reference checker has the same checkboxes and bar, on every reference that matched a work. Its select button is `Select found and likely`: it leaves out possible matches, which may be the wrong work, and works flagged as retracted, withdrawn or removed. Those can still be ticked by hand.
+The keyword search's random sample and the set summary's "Most Cited" list have the same checkboxes and bar, with `Select all` in place of `Select page`. They hold only the works shown: to export a whole set, ask for an export of the search.
+
+The reference checker has them too, on every reference that matched a work. Its select button is `Select found and likely`: it leaves out possible matches, which may be the wrong work, and works flagged as retracted, withdrawn or removed. Those can still be ticked by hand.
 
 The buttons call `openalex_export_works` with the ticked IDs, so the file is the same as one asked for in conversation. In a host that does not let views call tools, the export buttons are not shown and `Copy IDs` remains.
 
