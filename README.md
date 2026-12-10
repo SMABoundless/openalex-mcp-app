@@ -146,12 +146,30 @@ Requests without the right secret get a 401. `/health` stays open so the host ca
 | `LIBKEY_LIBRARY_ID` | Your library's LibKey number, to skip LibKey's "choose your library" step | none |
 | `LINK_RESOLVER_URL` | Your library's link resolver or proxy; see [Full-text links](#full-text-links) | none |
 | `FULL_TEXT_LINK_NAME` | What the link's destination is called, e.g. `Example University Library` | `LibKey`, or `library link resolver` |
+| `VIEWS_START` | How views first appear: `folded` to one labelled line, or `open`; see [Folding views](#folding-views) | `folded` |
 
 ## Links, full text and copying
 
 - **Links open through the host.** Views run in a sandboxed frame, so a click on any link is handed to the host application to open. If the host refuses, the view shows the address with a copy button.
 - **Full text.** Each work has a "Full text" link that sends the reader to a copy through a library. By default it goes to [LibKey](https://libkey.io) and names no library; see [Full-text links](#full-text-links) to point it at your own library, or to turn it off. It is a plain link: nothing is loaded or sent until someone clicks it.
 - **Copy buttons** on queries, DOIs and IDs. The server declares the `clipboardWrite` permission the sandbox requires; where a host withholds it, the button reports that the copy failed.
+
+## Folding views
+
+A conversation that runs several searches fills with views. So each view starts folded to one line, and opens when it is clicked:
+
+```
+▸ WORKS  Search: “open access citation advantage”   1,234 works · showing 1–25   Show
+▸ WORKS  Reference check   12 references · 9 found · 2 to check   [1 retracted] [1 not found]   Show
+```
+
+- **The line says what is inside:** the kind of record, what was asked for, the headline result, and a badge for anything that should not be missed, such as a retracted work or a search that found nothing.
+- **Click anywhere on the line** to open the view, and again to fold it. With a keyboard, Tab to the line and press Enter or Space. A long view has a second `Hide` button at its foot.
+- **Folding loses nothing.** Ticked works and the page reached are still there when the view is opened again.
+- **The export view starts open,** since its purpose is its download button. A view that failed to load shows its error in full.
+- **To start every view open,** set `VIEWS_START=open` where you set `OPENALEX_API_KEY`. The setting belongs to the installation, not to each reader.
+
+Where the host allows a view to store a little data, a view remembers whether its reader opened it, for when the host loads the conversation again. Where it does not, the view goes back to how it started.
 
 ## Full-text links
 
