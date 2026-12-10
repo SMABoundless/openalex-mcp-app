@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   validationMessages,
+  affiliationNote,
   isTableResponse,
   parseTable,
   parseEntities,
@@ -116,4 +117,52 @@ test("limitRows caps rows at every level and says when it cut", () => {
   const whole = limitRows(table, 10);
   assert.equal(whole.rows.length, 4);
   assert.equal(whole.more_rows, false);
+});
+
+test("author records carry an h-index and where the author works now", () => {
+  const [author] = parseEntities([{
+    id: "https://openalex.org/A1", display_name: "Ada Example", works_count: 10, cited_by_count: 200,
+    summary_stats: { h_index: 7 },
+    last_known_institutions: [{ display_name: "Example University" }, { display_name: "Sample Hospital" }]
+  }]);
+  assert.equal(author.h_index, 7);
+  assert.deepEqual(author.current_institutions, ["Example University", "Sample Hospital"]);
+  assert.equal(entityLine(author, 1), "1. **Ada Example**\n   10 works · 200 citations · h-index 7 · now at Example University; Sample Hospital · A1");
+});
+
+test("a query for authors 'at' an institution carries a caution about past affiliations", () => {
+  const ever = "/authors?filter=affiliations.institution.lineage:I111979921,summary_stats.h_index:%3E100";
+  const now = "/authors?filter=last_known_institutions.lineage:I111979921,summary_stats.h_index:%3E100";
+  assert.match(affiliationNote("authors", ever) ?? "", /ever listed the institution/);
+  assert.match(affiliationNote("authors", "/authors?filter=summary_stats.h_index:%3E100%2Caffiliations.institution.id:I1") ?? "", /ever/);
+  assert.equal(affiliationNote("authors", now), null);
+  assert.equal(affiliationNote("works", ever), null);
+  assert.equal(affiliationNote("authors", undefined), null);
+});
+
+test("an author's institutions are shown once each and capped at three", () => {
+  const [author] = parseEntities([{
+    id: "https://openalex.org/A2", display_name: "Ben Sample",
+    last_known_institutions: ["Example University", "Lab One", "Example University", "Lab Two", "Lab Three"].map(display_name => ({ display_name }))
+  }]);
+  assert.deepEqual(author.current_institutions, ["Example University", "Lab One", "Lab Two", "Lab Three"]);
+  assert.equal(entityLine(author, 1), "1. **Ben Sample**\n   now at Example University; Lab One; Lab Two and 1 more · A2");
+});
+
+test("author records sharing an ORCID are marked as the same person", () => {
+  const entities = parseEntities([
+    { id: "https://openalex.org/A1", display_name: "Michael Henry Schmitt", orcid: "https://orcid.org/0000-0002-1825-0097" },
+    { id: "https://openalex.org/A2", display_name: "M. H. Schmitt", orcid: "https://orcid.org/0000-0002-1825-0097" },
+    { id: "https://openalex.org/A3", display_name: "M. Schmitt", orcid: "0000-0002-1825-0097" },
+    { id: "https://openalex.org/A4", display_name: "M. Schmitt", orcid: null },
+    { id: "https://openalex.org/A5", display_name: "Someone Else", orcid: "https://orcid.org/0000-0001-5109-370X" }
+  ]);
+  assert.equal(entities[0].orcid, "0000-0002-1825-0097");
+  assert.deepEqual(entities[0].same_orcid_as, ["M. H. Schmitt", "M. Schmitt"]);
+  assert.deepEqual(entities[2].same_orcid_as, ["Michael Henry Schmitt", "M. H. Schmitt"]);
+  assert.equal(entities[3].orcid, undefined);
+  assert.equal(entities[3].same_orcid_as, undefined);
+  assert.equal(entities[4].orcid, "0000-0001-5109-370X");
+  assert.equal(entities[4].same_orcid_as, undefined);
+  assert.equal(entityLine(entities[1], 2), "2. **M. H. Schmitt**\n   ORCID 0000-0002-1825-0097 · A2 · SAME PERSON as Michael Henry Schmitt and M. Schmitt (shared ORCID)");
 });

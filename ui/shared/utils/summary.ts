@@ -222,7 +222,12 @@ const SUMMARIES: Record<string, (data: unknown, args: Args) => ViewSummary> = {
       return { title, facts: [countOf(d.total, d.entity), count(rows, "row")], alerts: rows === 0 ? [NOTHING] : [] };
     }
     if (d.total === 0) return { title, facts: [], alerts: [NOTHING] };
-    return { title, facts: present([countOf(d.total, d.entity), d.pagination ? shownRange(d.pagination) : null]), alerts: [] };
+    const alerts: SummaryAlert[] = d.note ? [{ tone: "warn", text: "Includes past affiliations" }] : [];
+    // Each group of records sharing an ORCID is one person counted more than once
+    const repeats = d.entities.filter((e) => e.same_orcid_as?.length).length;
+    const people = new Set(d.entities.filter((e) => e.same_orcid_as?.length).map((e) => e.orcid)).size;
+    if (repeats > people) alerts.push({ tone: "warn", text: `${count(repeats - people, "duplicate profile")} on this page` });
+    return { title, facts: present([countOf(d.total, d.entity), d.pagination ? shownRange(d.pagination) : null]), alerts };
   }),
 
   openalex_find_keywords: on<FindKeywordsOutput>((d) => ({
