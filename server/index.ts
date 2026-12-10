@@ -6,6 +6,7 @@ import cors from "cors";
 import { createServer } from "./create-server.js";
 import { MCP_AUTH_TOKEN, isAuthorized } from "./auth.js";
 import { describeFullTextConfig, fullTextConfig } from "./services/full-text.js";
+import { viewSettings } from "./services/view-settings.js";
 
 // ============================================
 // Stdio transport (default, for Claude Desktop)
@@ -70,6 +71,10 @@ if (!process.env.OPENALEX_API_KEY?.trim()) {
 const fullText = fullTextConfig();
 for (const warning of fullText.warnings) console.error(`Warning: ${warning}`);
 if (fullText.mode !== "libkey" || fullText.libraryId) console.error(describeFullTextConfig(fullText));
+
+// Whether views start folded or open
+const views = viewSettings();
+if (views.warning) console.error(`Warning: ${views.warning}`);
 
 if (transport === "http" && !MCP_AUTH_TOKEN) {
   console.error(

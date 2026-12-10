@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { viewSettings, withViewSettings } from "../services/view-settings.js";
 
 const UI_DIR = path.join(import.meta.dirname, "..", "..", "ui");
 
@@ -16,6 +17,7 @@ const UI_FILES = [
 ];
 
 export function registerAllUiResources(server: McpServer): void {
+  const { start } = viewSettings();
   for (const name of UI_FILES) {
     const uri = `ui://openalex/${name}.html`;
     registerAppResource(server, `OpenAlex ${name}`, uri, {}, async () => {
@@ -24,7 +26,8 @@ export function registerAllUiResources(server: McpServer): void {
         contents: [{
           uri,
           mimeType: RESOURCE_MIME_TYPE,
-          text: html,
+          // The page carries the installation's choice of folded or open views
+          text: withViewSettings(html, start),
           // Views run in a sandboxed frame. Without this permission the copy
           // buttons' clipboard writes silently do nothing.
           _meta: { ui: { permissions: { clipboardWrite: {} } } },

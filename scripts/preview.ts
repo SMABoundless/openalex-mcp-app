@@ -2,7 +2,10 @@
 // looking at the views in a browser without a host or a network connection.
 //
 //   npm run build && npm run preview
-//   open dist/preview/search-works.html     (add #dark for the dark theme)
+//   open dist/preview/search-works.html     (add #dark for the dark theme,
+//                                            #open for views that start open,
+//                                            or #dark-open for both)
+//   open dist/preview/all.html              (every view stacked, as in a chat)
 //
 // Every view has a page of its own name. The extra pages show other states of
 // a view: "query-table" and "query-entities" are the query view with a table
@@ -391,49 +394,87 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const escapeAttr = (html: string): string => html.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+// What the tool was asked, for the views whose folded label quotes it
+const ARGS: Record<string, Record<string, unknown>> = {
+  "search-works": { query: "preview data layout", filter: "publication_year:2020-2026" },
+  "search-works-empty": { query: "a search that finds nothing" },
+  "search-authors": { query: "ada example" },
+  "search-institutions": { query: "university of examples" },
+  "search-sources": { query: "journal of preview data" },
+  "search-topics": { query: "interface design" },
+  "search-funders": { query: "national foundation" },
+  "search-publishers": { query: "example press" },
+};
 
-mkdirSync(OUT, { recursive: true });
-for (const [name, { view, data }] of Object.entries(PAGES)) {
-  const html = readFileSync(join(UI, `${view}.html`), "utf8");
+const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
+
+// Plays the host for every frame on the page. The page's address can end in
+// #dark, #open or #dark-open: dark theme, and views that start open.
+const HOST_SCRIPT = `
+  const flags = location.hash.slice(1).split("-");
+  const stacked = document.body.classList.contains("stacked");
+  for (const page of PAGES) {
+    const frame = document.createElement("iframe");
+    frame.title = page.name;
+    // A frame takes its light or dark preference from the colour scheme of the element that embeds it
+    frame.style.colorScheme = flags.includes("dark") ? "dark" : "light";
+    frame.srcdoc = flags.includes("open") ? page.html.replace("<html", '<html data-views-start="open"') : page.html;
+    document.body.appendChild(frame);
+    const send = (message) => frame.contentWindow.postMessage({ jsonrpc: "2.0", ...message }, "*");
+    window.addEventListener("message", (event) => {
+      const m = event.data;
+      if (event.source !== frame.contentWindow || !m || m.jsonrpc !== "2.0") return;
+      if (m.method === "ui/initialize") {
+        send({ id: m.id, result: {
+          protocolVersion: m.params.protocolVersion,
+          hostInfo: { name: "preview", version: "1.0.0" },
+          hostCapabilities: { serverTools: {}, openLinks: {} },
+          hostContext: {},
+        } });
+      } else if (m.method === "ui/notifications/initialized") {
+        send({ method: "ui/notifications/tool-input", params: { arguments: page.args } });
+        send({ method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "preview" }], structuredContent: page.data } });
+      } else if (m.method === "ui/notifications/size-changed") {
+        // As a host does: the frame is as tall as the view says it is
+        if (stacked && m.params && m.params.height) frame.style.height = m.params.height + "px";
+      } else if (m.id !== undefined && m.method) {
+        send({ id: m.id, result: { isError: true, content: [{ type: "text", text: "This is a preview: there is no server to ask." }] } });
+      }
+    });
+  }
+`;
+
+function writePage(file: string, title: string, names: string[], stacked: boolean): void {
+  const pages = names.map((name) => {
+    const { view, data } = PAGES[name];
+    return { name, html: readFileSync(join(UI, `${view}.html`), "utf8"), data, args: ARGS[name] ?? {} };
+  });
   const pageHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Preview: ${name}</title>
+<title>Preview: ${title}</title>
 <style>
   html, body { margin: 0; height: 100%; background: #888; }
   iframe { display: block; width: 100%; height: 100%; border: 0; }
+  body.stacked { height: auto; max-width: 760px; margin: 0 auto; padding: 12px; background: #e9e6df; }
+  body.stacked iframe { height: 60px; margin-bottom: 10px; border-radius: 8px; }
 </style>
 </head>
-<body>
-<iframe id="view" title="${name}" srcdoc="${escapeAttr(html)}"></iframe>
+<body${stacked ? ' class="stacked"' : ""}>
 <script>
-  const frame = document.getElementById("view");
-  // A frame takes its light or dark preference from the colour scheme of the element that embeds it
-  frame.style.colorScheme = location.hash === "#dark" ? "dark" : "light";
-  const send = (message) => frame.contentWindow.postMessage({ jsonrpc: "2.0", ...message }, "*");
-  window.addEventListener("message", (event) => {
-    const m = event.data;
-    if (event.source !== frame.contentWindow || !m || m.jsonrpc !== "2.0") return;
-    if (m.method === "ui/initialize") {
-      send({ id: m.id, result: {
-        protocolVersion: m.params.protocolVersion,
-        hostInfo: { name: "preview", version: "1.0.0" },
-        hostCapabilities: { serverTools: {}, openLinks: {} },
-        hostContext: {},
-      } });
-    } else if (m.method === "ui/notifications/initialized") {
-      send({ method: "ui/notifications/tool-input", params: { arguments: {} } });
-      send({ method: "ui/notifications/tool-result", params: { content: [{ type: "text", text: "preview" }], structuredContent: ${JSON.stringify(data).replace(/</g, "\\u003c")} } });
-    } else if (m.id !== undefined && m.method) {
-      send({ id: m.id, result: { isError: true, content: [{ type: "text", text: "This is a preview: there is no server to ask." }] } });
-    }
-  });
+  const PAGES = ${json(pages)};
+${HOST_SCRIPT}
 </script>
 </body>
 </html>
 `;
-  writeFileSync(join(OUT, `${name}.html`), pageHtml);
+  writeFileSync(join(OUT, file), pageHtml);
 }
-console.log(`${Object.keys(PAGES).length} preview pages in ${OUT}/`);
+
+mkdirSync(OUT, { recursive: true });
+for (const name of Object.keys(PAGES)) writePage(`${name}.html`, name, [name], false);
+// Every view in one column, each frame as tall as its view asks, the way a
+// conversation stacks them. This is the page for checking the folded labels.
+writePage("all.html", "all views", Object.keys(PAGES), true);
+console.log(`${Object.keys(PAGES).length} preview pages and all.html in ${OUT}/`);
