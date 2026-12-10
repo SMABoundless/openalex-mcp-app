@@ -15,6 +15,7 @@ import {
   READ_ONLY_ANNOTATIONS
 } from "../services/format-utils.js";
 import {
+  affiliationNote,
   entityLine,
   isTableResponse,
   limitRows,
@@ -31,10 +32,13 @@ import type { QueryOutput } from "../output-types.js";
 interface QueryCheck {
   oql_oneline?: string;
   oql?: string;
+  // The plain API address the query translates into
+  oxurl?: string;
   oqo?: { get_rows?: string; calculate?: unknown[]; group_by?: unknown[]; [key: string]: unknown } | null;
 }
 
 const ENTITY_LIST_FIELDS = "id,display_name,works_count,cited_by_count";
+const AUTHOR_LIST_FIELDS = `${ENTITY_LIST_FIELDS},summary_stats,last_known_institutions,orcid`;
 
 /** Runs the query, asking for only the fields the formatters use when the result is a list. */
 async function run(oql: string, limit: number, page: number, select: string | null): Promise<QueryResponse> {
@@ -65,6 +69,7 @@ LISTS: get <things> <conditions>, <order>
   get works where title-abstract has "climate change" and published after 2020
   get institutions in [Norway](NO), most cited first
   get authors at (I111979921) with an h-index above 50
+  get authors with an h-index above 50 where last known institution is (I111979921)
 Things: works (or articles, reviews, preprints, books, datasets, dissertations ...), authors, institutions, sources (journals and repositories), publishers, funders, topics, fields, subfields, countries.
 
 TABLES: get the <numbers> of <works ...> by <split>, <order>. <Only ...>
@@ -81,6 +86,7 @@ RULES
 - Dates: since 2020 (2020 or later), from 2022 (that year), before 2010, from 2018 through 2025. In a where clause: published since 2015, published in 2015, published after 2020.
 - Text: about kelp (title, abstract, keywords); with kelp in the title; where title has kelp; where full text has "exact phrase". Two or more bare words need parentheses or quotes. Inside a search use capital AND, OR, NOT: about ((asthma OR wheeze) AND child*). Between conditions use lowercase and, or, not.
 - Choices: type is ([article](article) or [review](review)), never commas.
+- Authors and institutions: "authors at (I...)" means everyone who has EVER listed that institution on a paper, including visitors and co-authors on large collaborations, so it returns many people who work elsewhere. For people there now, use "where last known institution is (I...)". When the user asks who is "at" a place, they nearly always mean now.
 - Other conditions: where citation count is at least 100; where it's open access; where language is [English](en); where it has a DOI.
 - Order: the words after the last comma. Lists: most cited first, newest first, oldest first, highest FWCI first, best matches first. Tables: most works first, highest <number> first, lowest <number> first, newest first.
 
@@ -114,7 +120,7 @@ OQL is under active development at OpenAlex, so syntax can change. Trust the err
       const entity = check.oqo?.get_rows ?? "works";
       const looksLikeTable = Boolean(check.oqo?.calculate?.length || check.oqo?.group_by?.length);
       const shape = workListShape(detail);
-      const select = looksLikeTable ? null : entity === "works" ? shape.select : ENTITY_LIST_FIELDS;
+      const select = looksLikeTable ? null : entity === "works" ? shape.select : entity === "authors" ? AUTHOR_LIST_FIELDS : ENTITY_LIST_FIELDS;
       const data = await run(oql, limit, page, select);
 
       const echoed = data.meta?.x_query?.oql ?? check.oql_oneline ?? check.oql ?? oql;
@@ -151,7 +157,8 @@ OQL is under active development at OpenAlex, so syntax can change. Trust the err
       }
 
       const entities = parseEntities(results);
-      const output: QueryOutput = { ...base, kind: "entities", pagination, works: [], entities, table: null };
+      const note = affiliationNote(entity, check.oxurl);
+      const output: QueryOutput = { ...base, kind: "entities", pagination, works: [], entities, table: null, note };
       const text = listText({
         heading: `Query result: ${entity}`,
         summary: pageSummary(pagination, entity),
@@ -159,7 +166,8 @@ OQL is under active development at OpenAlex, so syntax can change. Trust the err
         pagination,
         emptyMessage: `The query matched no ${entity}.\n\n${queryLine}`,
       });
-      return toolResult(entities.length > 0 ? `${text}\n\n${queryLine}` : text, output);
+      const body = entities.length > 0 ? `${text}\n\n${queryLine}` : text;
+      return toolResult(note ? `${body}\n\nNote: ${note}` : body, output);
     } catch (error) {
       return toolError("running the query", error);
     }

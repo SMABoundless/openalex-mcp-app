@@ -81,12 +81,67 @@ export function limitRows(table: QueryTable, limit: number): QueryTable {
 }
 
 export function parseEntities(results: Record<string, unknown>[]): QueryEntity[] {
-  return results.map(r => ({
-    id: String(r.id ?? ""),
-    name: String(r.display_name ?? r.id ?? ""),
-    works_count: numberOrNull(r.works_count),
-    cited_by_count: numberOrNull(r.cited_by_count)
-  }));
+  const entities = results.map(r => {
+    const entity: QueryEntity = {
+      id: String(r.id ?? ""),
+      name: String(r.display_name ?? r.id ?? ""),
+      works_count: numberOrNull(r.works_count),
+      cited_by_count: numberOrNull(r.cited_by_count)
+    };
+    // Authors carry an h-index and where they work now
+    const stats = r.summary_stats as { h_index?: unknown } | null | undefined;
+    if (stats && typeof stats === "object") entity.h_index = numberOrNull(stats.h_index);
+    if (Array.isArray(r.last_known_institutions)) {
+      // OpenAlex can list one institution twice under different IDs; a name is shown once
+      const names = (r.last_known_institutions as { display_name?: unknown }[])
+        .map(i => (typeof i?.display_name === "string" ? i.display_name.trim() : ""))
+        .filter(Boolean);
+      entity.current_institutions = [...new Set(names)];
+    }
+    const orcid = bareOrcid(r.orcid);
+    if (orcid) entity.orcid = orcid;
+    return entity;
+  });
+  return markSharedOrcids(entities);
+}
+
+/** "https://orcid.org/0000-0002-1825-0097" or the bare iD, as the bare iD; null when it is not one. */
+export function bareOrcid(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\s*$/i.exec(value.trim());
+  return match ? match[1].toUpperCase() : null;
+}
+
+/**
+ * One person can be split across several OpenAlex author profiles, each
+ * counted as a separate author. Profiles that share an ORCID are the same
+ * person, so each is given the names of the others on the page.
+ */
+export function markSharedOrcids(entities: QueryEntity[]): QueryEntity[] {
+  const byOrcid = new Map<string, QueryEntity[]>();
+  for (const e of entities) {
+    if (!e.orcid) continue;
+    byOrcid.set(e.orcid, [...(byOrcid.get(e.orcid) ?? []), e]);
+  }
+  for (const group of byOrcid.values()) {
+    if (group.length < 2) continue;
+    for (const e of group) e.same_orcid_as = group.filter(other => other !== e).map(other => other.name);
+  }
+  return entities;
+}
+
+/**
+ * "authors at (I...)" reads as people who work there, but OpenAlex matches
+ * anyone who has ever listed the institution on a paper. This returns a
+ * caution when a query for authors was read that way, from the plain API
+ * address OpenAlex translates the query into.
+ */
+export function affiliationNote(entity: string, oxurl: string | null | undefined): string | null {
+  if (entity !== "authors" || !oxurl) return null;
+  let address = oxurl;
+  try { address = decodeURIComponent(oxurl); } catch { /* keep it as given */ }
+  if (!/[=,]affiliations\.institution\./.test(address)) return null;
+  return 'This list includes everyone who has ever listed the institution on a paper, such as former staff, visitors and co-authors on large collaborations. For people who work there now, use "where last known institution is (I...)" in place of "at (I...)".';
 }
 
 /** A number as the table shows it: whole numbers with separators, others to two places, percents marked. */
@@ -125,11 +180,21 @@ export function tableMarkdown(table: QueryTable): string {
   return lines.join("\n").trim();
 }
 
+/** Up to three institutions by name, then how many more: a long list buries the first. */
+export function institutionList(names: string[], max = 3): string {
+  if (names.length <= max) return names.join("; ");
+  return `${names.slice(0, max).join("; ")} and ${names.length - max} more`;
+}
+
 export function entityLine(e: QueryEntity, index: number): string {
   const facts = [
     e.works_count != null ? `${num(e.works_count)} works` : null,
     e.cited_by_count != null ? `${num(e.cited_by_count)} citations` : null,
-    shortId(e.id)
+    e.h_index != null ? `h-index ${num(e.h_index)}` : null,
+    e.current_institutions?.length ? `now at ${institutionList(e.current_institutions)}` : null,
+    e.orcid ? `ORCID ${e.orcid}` : null,
+    shortId(e.id),
+    e.same_orcid_as?.length ? `SAME PERSON as ${e.same_orcid_as.join(" and ")} (shared ORCID)` : null
   ].filter(Boolean);
   return `${index}. **${e.name}**\n   ${facts.join(" · ")}`;
 }

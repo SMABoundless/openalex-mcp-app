@@ -95,3 +95,18 @@ test("a query's folded line counts what the query returned, not always works", (
   const works = summarize("openalex_query", { ...base, kind: "works", entity: "works", total: 1 }, {});
   assert.deepEqual(works.facts, ["1 work"]);
 });
+
+test("a folded author query warns when it includes past affiliations", () => {
+  const data = { oql: "get authors at (I1)", cost_usd: null, pagination: null, works: [], entities: [], table: null, kind: "entities", entity: "authors", total: 9, note: "…" };
+  assert.deepEqual(summarize("openalex_query", data, {}).alerts, [{ tone: "warn", text: "Includes past affiliations" }]);
+  assert.deepEqual(summarize("openalex_query", { ...data, note: null }, {}).alerts, []);
+});
+
+test("a folded author query counts duplicate profiles on the page", () => {
+  const e = (name: string, orcid: string | null, same?: string[]) => ({ id: name, name, works_count: null, cited_by_count: null, orcid, same_orcid_as: same });
+  const data = {
+    oql: "get authors", cost_usd: null, pagination: null, works: [], table: null, kind: "entities", entity: "authors", total: 4, note: null,
+    entities: [e("A", "1", ["B", "C"]), e("B", "1", ["A", "C"]), e("C", "1", ["A", "B"]), e("D", "2")],
+  };
+  assert.deepEqual(summarize("openalex_query", data, {}).alerts, [{ tone: "warn", text: "2 duplicate profiles on this page" }]);
+});

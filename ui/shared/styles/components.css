@@ -290,6 +290,9 @@ a.badge:hover { text-decoration: none; filter: brightness(0.97); }
   background: var(--oa-warning-bg); color: var(--oa-warning-fg);
 }
 
+.entity-sub { font-size: 0.8125rem; margin-top: 2px; }
+.entity-flag { margin-left: 6px; }
+
 /* ---------- Export ---------- */
 .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
 .primary-button {

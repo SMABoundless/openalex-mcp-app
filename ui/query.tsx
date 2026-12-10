@@ -9,6 +9,12 @@ import { formatNumber, shortId } from "./shared/utils/format";
 import "./shared/styles/base.css";
 import "./shared/styles/components.css";
 
+/** Up to three institutions by name, then how many more: a long list buries the first. */
+function institutionList(names: string[], max = 3): string {
+  if (names.length <= max) return names.join("; ");
+  return `${names.slice(0, max).join("; ")} and ${names.length - max} more`;
+}
+
 function formatMeasure(column: QueryColumn, value: number | null): string {
   if (value == null) return "n/a";
   const text = Number.isInteger(value) ? formatNumber(value) : value.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -72,6 +78,7 @@ function ResultTable({ table }: { table: QueryTable }) {
 }
 
 function QueryResult({ data, ctx }: { data: QueryOutput; ctx: ShellContext }) {
+  const hasHIndex = data.entities.some((e) => e.h_index != null);
   return (
     <div class="results-container">
       <header class="results-header">
@@ -95,10 +102,12 @@ function QueryResult({ data, ctx }: { data: QueryOutput; ctx: ShellContext }) {
           <div class="empty-state"><p>The query matched no {data.entity}.</p></div>
         ) : (
           <>
+            {data.note && <div class="notice" role="note">{data.note}</div>}
             <table class="results-table">
               <thead>
                 <tr>
                   <th>{data.entity}</th>
+                  {hasHIndex && <th class="num">h-index</th>}
                   <th class="num">Works</th>
                   <th class="num">Citations</th>
                 </tr>
@@ -106,7 +115,23 @@ function QueryResult({ data, ctx }: { data: QueryOutput; ctx: ShellContext }) {
               <tbody>
                 {data.entities.map((e) => (
                   <tr key={e.id}>
-                    <td>{e.name} <span class="muted">{shortId(e.id)}</span></td>
+                    <td>
+                      {e.name} <span class="muted">{shortId(e.id)}</span>
+                      {e.same_orcid_as && e.same_orcid_as.length > 0 && (
+                        <span class="badge badge-gold entity-flag" title="These records share one ORCID iD, so they are the same person counted more than once">
+                          Same ORCID as {e.same_orcid_as.join(" and ")}
+                        </span>
+                      )}
+                      {e.current_institutions && e.current_institutions.length > 0 && (
+                        <div class="muted entity-sub">Now at {institutionList(e.current_institutions)}</div>
+                      )}
+                      {e.orcid && (
+                        <div class="muted entity-sub">
+                          ORCID <a href={`https://orcid.org/${e.orcid}`} target="_blank" rel="noopener noreferrer">{e.orcid}</a>
+                        </div>
+                      )}
+                    </td>
+                    {hasHIndex && <td class="num">{e.h_index != null ? formatNumber(e.h_index) : ""}</td>}
                     <td class="num">{e.works_count != null ? formatNumber(e.works_count) : ""}</td>
                     <td class="num">{e.cited_by_count != null ? formatNumber(e.cited_by_count) : ""}</td>
                   </tr>

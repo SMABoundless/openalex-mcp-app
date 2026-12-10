@@ -249,11 +249,13 @@ const queryEntities: QueryOutput = {
   oql: "get authors at [University of Examples](I9000000001) since 2022 who published works where title contains preview",
   kind: "entities", entity: "authors", total: 37, cost_usd: 0.001, pagination: page(37, 3, 1), works: [],
   entities: [
-    { id: "A9000000001", name: "Ada Example", works_count: 214, cited_by_count: 9120 },
-    { id: "A9000000002", name: "Ben Sample", works_count: 37, cited_by_count: 410 },
-    { id: "A9000000003", name: "Cy Placeholder", works_count: 5, cited_by_count: null },
+    { id: "A9000000001", name: "Ada Example", works_count: 214, cited_by_count: 9120, h_index: 48, current_institutions: ["University of Examples"], orcid: "0000-0002-1825-0097", same_orcid_as: ["A. Example"] },
+    { id: "A9000000004", name: "A. Example", works_count: 31, cited_by_count: 800, h_index: 12, current_institutions: ["University of Examples"], orcid: "0000-0002-1825-0097", same_orcid_as: ["Ada Example"] },
+    { id: "A9000000002", name: "Ben Sample", works_count: 37, cited_by_count: 410, h_index: 11, current_institutions: ["Sample Institute of Technology", "Placeholder Hospital", "Example Laboratory", "Institute of Samples", "Preview College"] },
+    { id: "A9000000003", name: "Cy Placeholder", works_count: 5, cited_by_count: null, h_index: null, current_institutions: [] },
   ],
   table: null,
+  note: 'This list includes everyone who has ever listed the institution on a paper, such as former staff, visitors and co-authors on large collaborations. For people who work there now, use "where last known institution is (I...)" in place of "at (I...)".',
 };
 
 const queryTable: QueryOutput = {

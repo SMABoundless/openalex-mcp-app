@@ -469,6 +469,13 @@ export interface QueryEntity {
   name: string;
   works_count: number | null;
   cited_by_count: number | null;
+  // Authors only: their h-index, and where they work now (their last known institutions)
+  h_index?: number | null;
+  current_institutions?: string[];
+  // Authors only: the bare ORCID iD, e.g. "0000-0002-1825-0097"
+  orcid?: string | null;
+  // Names of other records on this page with the same ORCID: one person split across profiles
+  same_orcid_as?: string[];
 }
 
 export interface QueryTable {
@@ -496,6 +503,8 @@ export interface QueryOutput {
   works: WorkOutput[];
   entities: QueryEntity[];
   table: QueryTable | null;
+  // A caution about how OpenAlex read the query, when the wording is easy to misread
+  note?: string | null;
 }
 
 // ---------- Keywords ----------
