@@ -20,8 +20,8 @@ test("the server lists every tool, each read-only and each with a view that is r
     const { tools } = await client.listTools();
     const { resources } = await client.listResources();
     const views = new Set(resources.map(r => r.uri));
-    assert.equal(tools.length, 28);
-    assert.equal(new Set(tools.map(t => t.name)).size, 28, "tool names are unique");
+    assert.equal(tools.length, 29);
+    assert.equal(new Set(tools.map(t => t.name)).size, 29, "tool names are unique");
     for (const tool of tools) {
       assert.match(tool.name, /^openalex_[a-z_]+$/);
       assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} is marked read-only`);
@@ -29,7 +29,7 @@ test("the server lists every tool, each read-only and each with a view that is r
       const view = (tool._meta as { ui?: { resourceUri?: string } } | undefined)?.ui?.resourceUri;
       assert.ok(view && views.has(view), `${tool.name} points at a registered view (${view})`);
     }
-    assert.equal(views.size, 28, "one view per tool");
+    assert.equal(views.size, 29, "one view per tool");
   });
 });
 

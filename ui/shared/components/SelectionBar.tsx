@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { ExportWorksOutput, WorkOutput } from "../../../server/output-types";
 import type { ShellContext } from "./AppShell";
@@ -33,6 +34,8 @@ interface SelectionBarProps {
   unselectLabel?: string;
   /** A tooltip for the select button, saying what it leaves out */
   selectTitle?: string;
+  /** Buttons of the view's own that act on the ticked works, placed after "Clear" */
+  extra?: ComponentChildren;
 }
 
 /**
@@ -40,7 +43,7 @@ interface SelectionBarProps {
  * untick the page, and buttons that export the ticked works as a file.
  * The file is made by the export tool, then handed to the host to save.
  */
-export function SelectionBar({ works, selected, onChange, ctx, selectIds, selectLabel, unselectLabel, selectTitle }: SelectionBarProps) {
+export function SelectionBar({ works, selected, onChange, ctx, selectIds, selectLabel, unselectLabel, selectTitle, extra }: SelectionBarProps) {
   const [working, setWorking] = useState<Format | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
@@ -90,6 +93,7 @@ export function SelectionBar({ works, selected, onChange, ctx, selectIds, select
             Clear
           </button>
         )}
+        {extra}
         <span class="selection-spacer" />
         {!none && <CopyButton text={ids.join("\n")} label="IDs" />}
         {ctx.callTool &&

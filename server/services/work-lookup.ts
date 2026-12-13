@@ -24,7 +24,12 @@ function identifierOf(work: Work, kind: IdKind): string | null {
  * include `id`, `doi` and `ids` so that results can be matched back to what was
  * asked for. Returns the works found and the identifiers that found nothing.
  */
-export async function fetchWorksByIdentifiers(ids: string[], select: string): Promise<{ works: Work[]; notFound: string[] }> {
+export async function fetchWorksByIdentifiers(
+  ids: string[],
+  select: string,
+  /** Further request parameters, such as `include_pulled` to see retracted and withdrawn works */
+  extra: Record<string, string | boolean> = {}
+): Promise<{ works: Work[]; notFound: string[] }> {
   const groups = groupIdentifiers(ids);
   const batches: { kind: IdKind; values: string[] }[] = [];
   for (const kind of ["openalex_id", "doi", "pmid", "pmcid"] as const) {
@@ -35,7 +40,7 @@ export async function fetchWorksByIdentifiers(ids: string[], select: string): Pr
   const results = await mapLimit(batches, REQUEST_CONCURRENCY, batch =>
     openalexRequest<OpenAlexListResponse<Work>>({
       endpoint: "works",
-      params: { filter: `${batch.kind}:${batch.values.join("|")}` },
+      params: { ...extra, filter: `${batch.kind}:${batch.values.join("|")}` },
       perPage: 100,
       select,
     })
@@ -49,4 +54,27 @@ export async function fetchWorksByIdentifiers(ids: string[], select: string): Pr
     }
   });
   return { works, notFound };
+}
+
+/**
+ * The work each identifier found, in the order the identifiers were given;
+ * null where one found nothing. `works` must carry `id`, `doi` and `ids`.
+ */
+export function matchIdentifiers(ids: string[], works: Work[]): (Work | null)[] {
+  const kinds = ["openalex_id", "doi", "pmid", "pmcid"] as const;
+  const byKey = new Map<string, Work>();
+  for (const work of works) {
+    for (const kind of kinds) {
+      const value = identifierOf(work, kind);
+      if (value && !byKey.has(`${kind}:${value}`)) byKey.set(`${kind}:${value}`, work);
+    }
+  }
+  return ids.map(raw => {
+    const groups = groupIdentifiers([raw]);
+    for (const kind of kinds) {
+      const value = groups[kind][0];
+      if (value) return byKey.get(`${kind}:${kind === "doi" ? value.toLowerCase() : value}`) ?? null;
+    }
+    return null;
+  });
 }

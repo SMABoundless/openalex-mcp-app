@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { WorkOutput } from "../../../server/output-types";
 import { formatAuthors, formatNumber, doiUrl } from "../utils/format";
 import { OABadge } from "./OABadge";
@@ -10,9 +11,13 @@ interface WorkCardProps {
   onToggle?: () => void;
   /** True when the selection is full, so an unticked work cannot be added */
   selectionFull?: boolean;
+  /** Badges of the view's own, placed first among the card's badges */
+  marks?: ComponentChildren;
+  /** Rows of the view's own, placed at the foot of the card */
+  children?: ComponentChildren;
 }
 
-export function WorkCard({ work, compact, selected, onToggle, selectionFull }: WorkCardProps) {
+export function WorkCard({ work, compact, selected, onToggle, selectionFull, marks, children }: WorkCardProps) {
   // Built by the server, which knows where this installation sends readers for full text
   const fullText = work.full_text;
   return (
@@ -42,6 +47,7 @@ export function WorkCard({ work, compact, selected, onToggle, selectionFull }: W
         {work.source && <> &middot; {work.source.name}</>}
       </div>
       <div class="metric-row">
+        {marks}
         <span class="badge badge-metric">
           <span class="metric-label">Citations</span>
           {formatNumber(work.cited_by_count)}
@@ -61,6 +67,7 @@ export function WorkCard({ work, compact, selected, onToggle, selectionFull }: W
           ))}
         </div>
       )}
+      {children}
     </div>
   );
 }
