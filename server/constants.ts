@@ -13,6 +13,9 @@ export const API_KEY_URL = "https://openalex.org/settings/api";
 // Response limits
 export const DEFAULT_PER_PAGE = 10;
 export const MAX_PER_PAGE = 100;
+// The most OpenAlex returns on one page. Tools offer callers MAX_PER_PAGE;
+// a tool reading a long list for its own use asks for this many.
+export const API_MAX_PER_PAGE = 200;
 
 // OpenAlex basic paging stops at 10,000 results (page * per_page)
 export const MAX_PAGED_RESULTS = 10000;
@@ -117,6 +120,30 @@ export const EXPORT_TEXT_LIMIT = 20000;
 // openalex_keyword_search: seed papers checked per call, and keywords shown for each seed it misses
 export const MAX_SEEDS = 25;
 export const SEED_KEYWORDS = 8;
+
+// openalex_snowball_works: the works a set of seeds cite and are cited by
+export const SNOWBALL_MAX_SEEDS = 50;
+// Citing works read for each seed, by default and at most
+export const SNOWBALL_DEFAULT_CITATIONS = 1000;
+// Numbered pages stop at MAX_PAGED_RESULTS, which is as far as a seed is read
+export const SNOWBALL_MAX_CITATIONS = MAX_PAGED_RESULTS;
+// A reference list is read whole; none is longer than this
+export const SNOWBALL_MAX_REFERENCES = MAX_PAGED_RESULTS;
+// Candidates returned in full, by default and at most (the export tool's limit)
+export const SNOWBALL_DEFAULT_CANDIDATES = 100;
+export const SNOWBALL_MAX_CANDIDATES = 500;
+// What is asked about each link: enough to rank by and no more, so 200 come in about a third of a second
+export const SNOWBALL_LINK_FIELDS = "id,cited_by_count";
+// What is asked about each seed. Its reference list says which other seeds it cites.
+export const SNOWBALL_SEED_FIELDS = "id,doi,ids,display_name,publication_year,cited_by_count,referenced_works_count,referenced_works,is_retracted,is_pulled";
+// No new seed is started once a call has run this long; the reply says how many are waiting
+export const SNOWBALL_BUDGET_MS = 35_000;
+// Links read are kept this long, so carrying on, or asking again with min_seeds or limit changed, reads nothing twice
+export const SNOWBALL_HELD_MS = 60 * 60 * 1000;
+// The most links kept; the oldest reads are dropped first
+export const SNOWBALL_LINKS_HELD = 300_000;
+// What OpenAlex charges for one page of a list, used to estimate a reading before it starts
+export const LIST_REQUEST_USD = 0.0001;
 
 // openalex_read_docs returns a whole page up to this many characters; a longer
 // page comes back as its opening and a list of sections to ask for

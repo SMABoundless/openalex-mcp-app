@@ -7,6 +7,8 @@
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "../../server/create-server.js";
+import { clearBudget } from "../../server/services/openalex-client.js";
+import { clearSnowball, snowballBudget } from "../../server/tools/snowball.js";
 
 export interface Call {
   method: string;
@@ -39,6 +41,10 @@ export async function startHarness(routes: Route[]): Promise<Harness> {
   const calls: Call[] = [];
   const unmatched: Call[] = [];
   const realFetch = globalThis.fetch;
+  const realSnowball = snowballBudget.ms;
+  // Nothing read or reported in one test is left for the next
+  clearSnowball();
+  clearBudget();
 
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input.toString() : input.url);
@@ -70,6 +76,7 @@ export async function startHarness(routes: Route[]): Promise<Harness> {
       await client.close();
       await server.close();
       globalThis.fetch = realFetch;
+      snowballBudget.ms = realSnowball;
     },
   };
 }

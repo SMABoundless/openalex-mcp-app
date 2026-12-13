@@ -11,6 +11,7 @@ import { registerReferencesTools } from "./tools/references.js";
 import { registerReviewsTools } from "./tools/reviews.js";
 import { registerQueryTools } from "./tools/query.js";
 import { registerKeywordsTools } from "./tools/keywords.js";
+import { registerSnowballTools } from "./tools/snowball.js";
 import { registerExportTools } from "./tools/export.js";
 import { registerDocsTools } from "./tools/docs.js";
 import { registerAllUiResources } from "./resources/ui-resources.js";
@@ -30,6 +31,7 @@ export function createServer(): McpServer {
   registerReviewsTools(server);
   registerQueryTools(server);
   registerKeywordsTools(server);
+  registerSnowballTools(server);
   registerExportTools(server);
   registerDocsTools(server);
   registerAllUiResources(server);

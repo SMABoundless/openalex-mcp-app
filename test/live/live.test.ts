@@ -99,3 +99,28 @@ test("a keyword search with a seed retrieves it, and an export of it is well for
   assert.match(file.content, /\r\nAU  - Piwowar, Heather\r\n/);
   assert.match(file.content, /\r\nDO  - 10\.7717\/peerj\.4375\r\n/);
 });
+
+test("snowballing from two seeds reads both directions, ranks by seeds linked and applies a filter", { skip }, async () => {
+  // Piwowar et al. 2018, and Ross-Hellauer et al. 2017 on open peer review: several works cite both
+  const seeds = [WORK.id, "10.1371/journal.pone.0189311"];
+  const all = await call("openalex_snowball_works", { seed_ids: seeds, limit: 5 });
+  assert.deepEqual(all.seeds.map((s: { state: string }) => s.state), ["read", "read"]);
+  assert.equal(all.seeds[0].id, WORK.id);
+  assert.ok(all.seeds[0].references_read > 30, "the reference list is read");
+  assert.equal(all.seeds[0].citations_read, 1000, "citing works are read past the first page, which needs numbered pages without a key");
+  assert.equal(all.seeds[0].citations_cut, true);
+  assert.ok(all.candidates_total > 1000);
+  assert.ok(all.by_seeds[0].seeds === 2 && all.by_seeds[0].works >= 3, "some works are linked to both seeds");
+  assert.equal(all.candidates[0].seeds, 2);
+  assert.ok(all.sets.forward.total > 1500 && /cites/.test(all.sets.forward.oql));
+  assert.match(all.methods_note, /^Citation searching was carried out in OpenAlex/);
+  assert.ok(all.cost_usd > 0 && all.cost_usd < 0.01, `cost ${all.cost_usd}`);
+
+  const reviews = await call("openalex_snowball_works", { seed_ids: seeds, direction: "forward", year: "2020-", types: ["review"], limit: 5 });
+  assert.equal(reviews.seeds[0].citations_cut, false, "the filter brings the seed under the limit");
+  assert.ok(reviews.candidates_total > 10 && reviews.candidates_total < 500);
+  for (const c of reviews.candidates) {
+    assert.equal(c.work.type, "review");
+    assert.ok(c.work.publication_year >= 2020);
+  }
+});

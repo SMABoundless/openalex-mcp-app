@@ -8,7 +8,7 @@ import type {
   FunderDetailOutput, GetReviewsOutput, GroupWorksOutput, InstitutionOutput, InstitutionWorksOutput,
   KeywordSearchOutput, PaginationInfo, PublisherDetailOutput, QueryOutput, ReadDocsOutput, ReferencesOutput,
   RelatedWorksOutput, ResolveReferencesOutput, SearchAuthorsOutput, SearchFundersOutput, SearchInstitutionsOutput,
-  SearchPublishersOutput, SearchSourcesOutput, SearchTopicsOutput, SearchWorksOutput, SourceOutput,
+  SearchPublishersOutput, SearchSourcesOutput, SearchTopicsOutput, SearchWorksOutput, SnowballOutput, SourceOutput,
   TopicDetailOutput, WorkOutput,
 } from "../../../server/output-types";
 
@@ -247,6 +247,30 @@ const SUMMARIES: Record<string, (data: unknown, args: Args) => ViewSummary> = {
       facts: present([
         d.total > 0 ? count(d.total, "work") : null,
         d.seeds && d.seeds.total > 0 && missed === 0 ? `all ${num(d.seeds.total)} seeds retrieved` : null,
+      ]),
+      alerts,
+    };
+  }),
+
+  openalex_snowball_works: on<SnowballOutput>((d) => {
+    const n = d.seeds.length;
+    const read = d.seeds.filter((s) => s.state === "read").length;
+    const failed = d.seeds.filter((s) => s.state === "failed").length;
+    const pulled = d.seeds.filter((s) => s.is_retracted || s.is_withdrawn).length + d.candidates.filter((c) => c.is_retracted || c.is_withdrawn).length;
+    const top = d.by_seeds[0];
+    const alerts: SummaryAlert[] = [];
+    if (n === 0) alerts.push({ tone: "warn", text: "No seeds found" });
+    if (pulled > 0) alerts.push({ tone: "bad", text: `${num(pulled)} retracted or withdrawn` });
+    if (d.waiting > 0) alerts.push({ tone: "warn", text: `${num(read)} of ${num(n)} seeds read` });
+    if (failed > 0) alerts.push({ tone: "bad", text: `${num(failed)} not read` });
+    if (n > 0 && d.waiting === 0 && failed === 0 && d.candidates_total === 0) alerts.push(NOTHING);
+    if (n > 0 && d.not_found.length > 0) alerts.push({ tone: "warn", text: `${num(d.not_found.length)} not found` });
+    return {
+      title: `Snowballing from ${count(n, "seed")}`,
+      facts: present([
+        d.candidates_total > 0 ? count(d.candidates_total, "candidate") : null,
+        // The best-connected works are the point of the exercise
+        top && top.seeds > 1 ? `${num(top.works)} linked to ${top.seeds === n ? `all ${top.seeds}` : top.seeds} seeds` : null,
       ]),
       alerts,
     };

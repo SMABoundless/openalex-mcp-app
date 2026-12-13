@@ -4,7 +4,7 @@ import {
   API_KEY_URL,
   OPENALEX_API_KEY,
   DEFAULT_PER_PAGE,
-  MAX_PER_PAGE,
+  API_MAX_PER_PAGE,
   MAX_PAGED_RESULTS
 } from "../constants.js";
 import type { PaginationInfo } from "../output-types.js";
@@ -20,6 +20,8 @@ export interface Budget {
 }
 
 let lastBudget: Budget | null = null;
+// What OpenAlex has charged since the server started, by its own account
+let spent = 0;
 
 const MAX_RETRIES = 3;
 
@@ -46,6 +48,24 @@ function describeBudget(b: Budget): string {
 const KEY_HINT = OPENALEX_API_KEY
   ? ""
   : ` No OPENALEX_API_KEY is set, so requests share one small daily budget with everyone on this IP address. A free key has its own larger budget: get one at ${API_KEY_URL} and set the OPENALEX_API_KEY environment variable.`;
+
+/** What is left of the day's budget, as the last reply from OpenAlex reported it; null before any reply. */
+export function currentBudget(): Budget | null {
+  return lastBudget;
+}
+
+/**
+ * What OpenAlex has charged, in dollars, since the server started. A tool
+ * that makes many requests reads it before and after to say what it spent.
+ */
+export function spentUsd(): number {
+  return spent;
+}
+
+/** Forgets the budget last reported. For the tests. */
+export function clearBudget(): void {
+  lastBudget = null;
+}
 
 /**
  * A short warning to append to tool output when the daily budget is nearly
@@ -131,7 +151,7 @@ export async function openalexRequest<T>(options: RequestOptions): Promise<T> {
 
   if (OPENALEX_API_KEY) url.searchParams.set("api_key", OPENALEX_API_KEY);
 
-  const perPage = Math.min(options.perPage ?? DEFAULT_PER_PAGE, MAX_PER_PAGE);
+  const perPage = Math.min(options.perPage ?? DEFAULT_PER_PAGE, API_MAX_PER_PAGE);
   url.searchParams.set("per_page", String(perPage));
 
   if (options.cursor) {
@@ -182,6 +202,8 @@ async function send(url: URL, init: { method?: "GET" | "POST"; body?: string } =
 
     const budget = readBudget(response.headers);
     if (budget) lastBudget = budget;
+    const cost = Number.parseFloat(response.headers.get("x-ratelimit-cost-usd") ?? "");
+    if (Number.isFinite(cost) && cost > 0) spent += cost;
 
     if (response.ok) return response;
 

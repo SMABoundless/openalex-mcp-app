@@ -582,6 +582,97 @@ export interface SeedCheck {
   not_in_openalex: string[];
 }
 
+// ---------- Snowballing ----------
+
+/** One citation between a candidate and a seed. `seed` is the seed's number, from 1. */
+export interface SnowballLink {
+  seed: number;
+  // cited_by_seed: the seed cites the candidate (backward). cites_seed: the candidate cites the seed (forward).
+  kind: "cited_by_seed" | "cites_seed";
+}
+
+/** A work found by snowballing, with how it is linked to the seeds. */
+export interface SnowballCandidate {
+  work: WorkOutput;
+  // How many of the seeds it is linked to, in either direction
+  seeds: number;
+  cited_by_seeds: number;
+  cites_seeds: number;
+  links: SnowballLink[];
+  is_retracted: boolean;
+  // Withdrawn or removed without being retracted
+  is_withdrawn: boolean;
+}
+
+export interface SnowballSeed {
+  number: number;
+  // Short OpenAlex ID, e.g. W2741809807
+  id: string;
+  title: string;
+  year: number | null;
+  doi: string | null;
+  cited_by_count: number;
+  // How many references OpenAlex records for it; 0 means OpenAlex holds no reference list
+  references_listed: number;
+  is_retracted: boolean;
+  is_withdrawn: boolean;
+  // waiting: not read yet, because the call ran out of time or budget
+  state: "read" | "waiting" | "failed";
+  // References read as candidates; null when backward was not asked for or the seed is not read
+  references_read: number | null;
+  // Works OpenAlex lists as citing it (and passing the filters); null as above
+  citations_total: number | null;
+  citations_read: number | null;
+  // True when it has more citing works than were read
+  citations_cut: boolean;
+  // How many of the other seeds it cites or is cited by
+  linked_seeds: number;
+  problem: string | null;
+}
+
+/** One whole side of the snowballing, as a single OpenAlex query. */
+export interface SnowballSet {
+  // Works in the set before any cap, repeats counted once
+  total: number;
+  oql: string | null;
+  // The same set as a filter for openalex_search_works or openalex_export_works
+  filter: string;
+}
+
+export interface SnowballOutput {
+  direction: "both" | "backward" | "forward";
+  // Seed identifiers that are not in OpenAlex or were not recognised
+  not_found: string[];
+  citations_per_seed: number;
+  citing_order: "most_cited" | "newest";
+  filter: {
+    year: string | null;
+    types: string[];
+    // A filter in OpenAlex's own syntax, as given
+    filter: string | null;
+    min_seeds: number;
+  };
+  seeds: SnowballSeed[];
+  // Seeds not read yet
+  waiting: number;
+  // Why seeds are waiting; null when none are
+  stopped_by: "time" | "budget" | "failure" | null;
+  // Candidates linked to at least min_seeds seeds
+  candidates_total: number;
+  // How many candidates are linked to each number of seeds, most seeds first
+  by_seeds: { seeds: number; works: number }[];
+  // The most connected candidates, in full
+  candidates: SnowballCandidate[];
+  // Each side as one query; null when that side was not asked for or could not be worked out
+  sets: { backward: SnowballSet | null; forward: SnowballSet | null };
+  // What OpenAlex charged for this call, in dollars
+  cost_usd: number;
+  // When the snowballing was run, as an ISO date and time
+  searched_at: string;
+  // A paragraph for a review's methods section; null until every seed has been read
+  methods_note: string | null;
+}
+
 // ---------- Export ----------
 
 export interface ExportWorksOutput {

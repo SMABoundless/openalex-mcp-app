@@ -9,8 +9,8 @@ const page = (patch: Partial<PaginationInfo> = {}): PaginationInfo =>
 
 test("every tool with a view has a folded label of its own", () => {
   const source = readFileSync("server/resources/ui-resources.ts", "utf8");
-  const views = [...source.matchAll(/"([a-z-]+)"[,\n]/g)].map((m) => m[1]).filter((v) => /^(search|get|group|analyze|resolve|query|find|keyword|export|read)/.test(v));
-  assert.equal(views.length, 28);
+  const views = [...source.matchAll(/"([a-z-]+)"[,\n]/g)].map((m) => m[1]).filter((v) => /^(search|get|group|analyze|resolve|query|find|keyword|snowball|export|read)/.test(v));
+  assert.equal(views.length, 29);
   for (const view of views) {
     const tool = `openalex_${view.replace(/-/g, "_")}`;
     assert.ok(SUMMARIZED_TOOLS.includes(tool), `no folded label for ${tool}`);

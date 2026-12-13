@@ -25,7 +25,7 @@ import type {
   InstitutionWorksOutput, KeywordSearchOutput, PaginationInfo, PublisherDetailOutput, PublisherOutput, QueryOutput,
   ReadDocsOutput, ReferencesOutput, RelatedWorksOutput, ResolveReferencesOutput, SearchAuthorsOutput,
   SearchFundersOutput, SearchInstitutionsOutput, SearchPublishersOutput, SearchSourcesOutput, SearchTopicsOutput,
-  SearchWorksOutput, SourceOutput, TopicCount, TopicDetailOutput, TopicOutput, WorkOutput, YearCount,
+  SearchWorksOutput, SnowballCandidate, SnowballLink, SnowballOutput, SnowballSeed, SourceOutput, TopicCount, TopicDetailOutput, TopicOutput, WorkOutput, YearCount,
 } from "../server/output-types.js";
 
 const UI = "dist/ui";
@@ -346,6 +346,57 @@ const docs: ReadDocsOutput = {
 
 // Preview page name -> the built view it shows and the data handed to it.
 // Typed per view, so a field renamed in output-types.ts fails the type-check here.
+const snowSeed = (n: number, over: Partial<SnowballSeed> = {}): SnowballSeed => ({
+  number: n + 1, id: `W90000001${n}0`, title: work(n).title, year: 2024 - n, doi: n % 3 === 2 ? null : `10.1234/seed.${n}`,
+  cited_by_count: [320, 256076, 88, 143, 12, 2104][n % 6], references_listed: [45, 30, 61, 0, 52, 38][n % 6], is_retracted: false, is_withdrawn: false,
+  state: "read", references_read: [43, 30, 57, 0, 52, 38][n % 6], citations_total: [318, 256399, 88, 143, 12, 2101][n % 6],
+  citations_read: [318, 1000, 88, 143, 12, 1000][n % 6], citations_cut: n % 6 === 1 || n % 6 === 5, linked_seeds: [2, 1, 3, 2, 0, 1][n % 6], problem: null,
+  ...over,
+});
+const link = (seed: number, kind: SnowballLink["kind"]): SnowballLink => ({ seed, kind });
+const snowCandidate = (n: number, links: SnowballLink[], over: Partial<SnowballCandidate> = {}): SnowballCandidate => ({
+  work: work(n),
+  seeds: new Set(links.map(l => l.seed)).size,
+  cited_by_seeds: links.filter(l => l.kind === "cited_by_seed").length,
+  cites_seeds: links.filter(l => l.kind === "cites_seed").length,
+  links, is_retracted: false, is_withdrawn: false,
+  ...over,
+});
+const SEED_IDS = [0, 1, 2, 3, 4, 5].map(n => snowSeed(n).id);
+const snowball: SnowballOutput = {
+  direction: "both", not_found: ["10.9999/none"], citations_per_seed: 1000, citing_order: "most_cited",
+  filter: { year: null, types: [], filter: null, min_seeds: 1 },
+  seeds: [0, 1, 2, 3, 4, 5].map(n => snowSeed(n, n === 4 ? { is_retracted: true } : {})), waiting: 0, stopped_by: null,
+  candidates_total: 3265,
+  by_seeds: [{ seeds: 5, works: 1 }, { seeds: 4, works: 3 }, { seeds: 3, works: 9 }, { seeds: 2, works: 111 }, { seeds: 1, works: 3141 }],
+  candidates: [
+    snowCandidate(4, [link(2, "cites_seed"), link(3, "cites_seed"), link(4, "cites_seed"), link(5, "cites_seed"), link(6, "cites_seed")]),
+    snowCandidate(5, [link(1, "cited_by_seed"), link(3, "cited_by_seed"), link(4, "cited_by_seed"), link(6, "cites_seed")]),
+    snowCandidate(6, [link(2, "cites_seed"), link(4, "cites_seed"), link(5, "cites_seed"), link(6, "cites_seed")], { is_retracted: true }),
+    snowCandidate(7, [link(1, "cited_by_seed"), link(3, "cited_by_seed"), link(5, "cited_by_seed")]),
+    snowCandidate(8, [link(1, "cites_seed"), link(3, "cites_seed")]),
+    snowCandidate(9, [link(4, "cited_by_seed"), link(4, "cites_seed")], { is_withdrawn: true }),
+    snowCandidate(10, [link(6, "cites_seed")]),
+    snowCandidate(11, [link(3, "cited_by_seed")]),
+  ],
+  sets: {
+    backward: { total: 214, oql: `get works where it's cited by (${SEED_IDS.join(" or ")})`, filter: `cited_by:${SEED_IDS.join("|")}` },
+    forward: { total: 258412, oql: `get works where it cites (${SEED_IDS.join(" or ")})`, filter: `cites:${SEED_IDS.join("|")}` },
+  },
+  cost_usd: 0.0031, searched_at: "2026-12-13T15:04:05.000Z",
+  methods_note: "Citation searching was carried out in OpenAlex (https://openalex.org) on 13 December 2026, starting from 6 seed works. Backward: the works in each seed's reference list, as OpenAlex records it (214 works; OpenAlex holds no reference list for seed 4). Forward: the works OpenAlex lists as citing each seed (3,058 works; for 2 seeds with more than 1,000 citing works, only the 1,000 most cited were taken). Retracted and withdrawn works were not left out. After repeats and the seeds themselves were removed, 3,265 works remained.",
+};
+const snowballWaiting: SnowballOutput = {
+  ...snowball, not_found: [], filter: { year: "2022-", types: ["review"], filter: "language:en", min_seeds: 2 },
+  seeds: Array.from({ length: 14 }, (_, n) => (n < 9 ? snowSeed(n, { references_listed: 40 + n, references_read: 6 + n, citations_cut: false, citations_total: 60 + 9 * n, citations_read: 60 + 9 * n })
+    : n === 9 ? snowSeed(n, { state: "failed", references_read: null, citations_total: null, citations_read: null, citations_cut: false, linked_seeds: 0, problem: "OpenAlex API error (503): no details" })
+    : snowSeed(n, { state: "waiting", references_read: null, citations_total: null, citations_read: null, citations_cut: false, linked_seeds: 0 }))),
+  waiting: 4, stopped_by: "time", candidates_total: 112,
+  by_seeds: [{ seeds: 4, works: 2 }, { seeds: 3, works: 14 }, { seeds: 2, works: 96 }, { seeds: 1, works: 800 }],
+  candidates: snowball.candidates.slice(1, 6).map(c => ({ ...c, is_retracted: false, is_withdrawn: false })),
+  sets: { backward: null, forward: null }, methods_note: null, cost_usd: 0.0019,
+};
+
 const PAGES: Record<string, { view: string; data: object }> = {
   "search-works": { view: "search-works", data: searchWorks },
   "search-works-empty": { view: "search-works", data: { pagination: page(0, 0, 1), works: [], oql: OQL, reranked: false } satisfies SearchWorksOutput },
@@ -376,6 +427,8 @@ const PAGES: Record<string, { view: string; data: object }> = {
   "keyword-search": { view: "keyword-search", data: keywordSearch },
   "resolve-references": { view: "resolve-references", data: references },
   "get-reviews": { view: "get-reviews", data: reviews },
+  "snowball-works": { view: "snowball-works", data: snowball },
+  "snowball-works-waiting": { view: "snowball-works", data: snowballWaiting },
   "export-works": { view: "export-works", data: exported },
   "read-docs": { view: "read-docs", data: docs },
 };
@@ -406,6 +459,8 @@ const ARGS: Record<string, Record<string, unknown>> = {
   "search-topics": { query: "interface design" },
   "search-funders": { query: "national foundation" },
   "search-publishers": { query: "example press" },
+  "snowball-works": { seed_ids: SEED_IDS },
+  "snowball-works-waiting": { seed_ids: SEED_IDS, year: "2022-", types: ["review"], filter: "language:en", min_seeds: 2 },
 };
 
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");

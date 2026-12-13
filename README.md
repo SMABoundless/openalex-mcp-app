@@ -36,6 +36,7 @@ Ask your assistant to search the literature, look up a paper, follow its citatio
 | `openalex_query` | Run a query written in OQL, OpenAlex's query language: several numbers at once, two-way breakdowns, thresholds, and lists of authors, institutions, publishers or funders |
 | `openalex_find_keywords` | Find the OpenAlex keywords that fit a topic, from key phrases or a description, with each keyword's most cited works |
 | `openalex_keyword_search` | Thorough search in parts: each part matches on its words or on chosen keywords. Reports what each piece contributes, returns a random sample, and can test the search against papers you already know are relevant |
+| `openalex_snowball_works` | Citation chasing from up to 50 seed works: the works they cite and the works that cite them, repeats and seeds removed, ranked by how many seeds each is linked to |
 | `openalex_export_works` | Export works as RIS, BibTeX or CSV, from a list of IDs or a search, with duplicates removed |
 | `openalex_read_docs` | Read a page of OpenAlex's documentation (the query language, filtering, searching, grouping), whole or one section, so the model can look up syntax |
 
@@ -228,6 +229,25 @@ The reference checker has them too, on every reference that matched a work. Its 
 
 The buttons call `openalex_export_works` with the ticked IDs, so the file is the same as one asked for in conversation. In a host that does not let views call tools, the export buttons are not shown and `Copy IDs` remains.
 
+## Snowballing
+
+`openalex_snowball_works` starts from works already known to be relevant (the seeds, up to 50, by OpenAlex ID, DOI, PMID or PMCID). It gathers the works they cite and the works that cite them, removes repeats and the seeds themselves, and puts first the works linked to the most seeds. A work tied to several seeds is likely to belong with them whatever words it uses, so this finds works a keyword search misses.
+
+- `direction` takes both ways (the default), `backward` or `forward`. `min_seeds` keeps only the better connected, and `limit` sets how many come back in full (100 by default, up to 500).
+- `year`, `types` and `filter` (any OpenAlex filter) are applied by OpenAlex before anything is read. That matters for a heavily cited seed: each seed contributes at most `citations_per_seed` citing works (1,000 by default, up to 10,000), the most cited or, with `citing_order: "newest"`, the newest. A filter spends that allowance on works that qualify.
+- What is read is held for an hour. Changing the direction, `min_seeds` or `limit`, or adding seeds, reads only what is new. A call stops starting new seeds after 35 seconds, or when the day's OpenAlex budget would not cover the next one, and says how many are waiting; asking again carries on.
+- The reply ends with each direction as one query in OQL, what the call cost, and a paragraph for a review's methods section saying what was searched, when, from what and with what limits.
+- In the view, buttons change the direction, years, types and `min_seeds`; ticked candidates can be exported or added to the seeds for another round, which is how to go more than one step out.
+
+Limits:
+
+- OpenAlex holds no reference list for about one work in five. The reply names the seeds this affects; their references need checking by hand or in another index. A citing work whose own reference list is missing cannot be found either.
+- A preprint and its published version are separate OpenAlex records, so both can appear.
+- Retracted and withdrawn works are not left out; they are marked.
+- OpenAlex records no purpose or weight for a citation, so every link counts the same.
+
+Cost: $0.0001 for every 200 links read. A seed with 1,000 citing works costs about $0.0005, and 50 such seeds about 3 cents. It works without a key, within the small shared daily budget.
+
 ## Other services contacted
 
 Besides OpenAlex (`api.openalex.org`, and `content.openalex.org` for stored text), the server contacts four hosts.
@@ -264,7 +284,7 @@ When the daily budget is nearly used up, the text ends with a note saying how mu
 npm run dev          # rebuild server and views on change
 npm run build        # type-check the views, then build server and views
 npm test             # unit tests and end-to-end tests; offline, a few seconds
-npm run test:live    # six tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about two cents
+npm run test:live    # tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about two cents
 npm run preview      # writes dist/preview/*.html: each view with made-up data, to open in a browser
 ```
 
@@ -272,7 +292,7 @@ npm run preview      # writes dist/preview/*.html: each view with made-up data, 
 
 Layout:
 
-- `server/` — the MCP server. `tools/` registers the tools, `services/openalex-client.ts` talks to the API, `services/format-utils.ts`, `services/format-entities.ts`, `services/format-analysis.ts` and `services/format-query.ts` shape results, `services/references.ts` matches citations to works, `services/export.ts` writes RIS, BibTeX and CSV, `services/keywords.ts` builds keyword searches, `services/docs.ts` fetches and splits documentation pages, and `services/review-text.ts` fetches review text.
+- `server/` — the MCP server. `tools/` registers the tools, `services/openalex-client.ts` talks to the API, `services/format-utils.ts`, `services/format-entities.ts`, `services/format-analysis.ts` and `services/format-query.ts` shape results, `services/references.ts` matches citations to works, `services/export.ts` writes RIS, BibTeX and CSV, `services/keywords.ts` builds keyword searches, `services/snowball.ts` ranks the works linked to a set of seeds, `services/docs.ts` fetches and splits documentation pages, and `services/review-text.ts` fetches review text.
 - `server/output-types.ts` — the shape of each tool's structured data. The server and the views both import it, so a renamed field fails the build.
 - `ui/` — one Preact view per tool, each built into a single HTML file under `dist/ui/`. `ui/shared/styles/base.css` holds the design tokens and the app's accent colour.
 - `test/` — unit tests for the pure logic (`test/*.test.ts`); end-to-end tests in `test/integration/`, where a real MCP client calls the real server and OpenAlex is replaced by canned replies; and `test/live/`, run by hand against the real API. There are no tests of the views themselves.
