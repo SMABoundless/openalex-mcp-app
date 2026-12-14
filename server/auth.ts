@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
  * Optional shared secret for the HTTP transport. When MCP_AUTH_TOKEN is set,
- * every request to /mcp must present it. It has no effect on stdio, where the
+ * clients may use it as an alternative to OAuth. It has no effect on stdio, where the
  * server is only reachable by the program that launched it.
  */
 export const MCP_AUTH_TOKEN = process.env.MCP_AUTH_TOKEN?.trim() || undefined;
