@@ -2,9 +2,10 @@
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import express from "express";
+import { installAuth } from "./oauth.js";
 import cors from "cors";
 import { createServer } from "./create-server.js";
-import { MCP_AUTH_TOKEN, isAuthorized } from "./auth.js";
+import { MCP_AUTH_TOKEN } from "./auth.js";
 import { describeFullTextConfig, fullTextConfig } from "./services/full-text.js";
 import { viewSettings } from "./services/view-settings.js";
 
@@ -32,15 +33,11 @@ async function runHTTP(): Promise<void> {
     res.json({ status: "ok", server: "openalex-mcp-app" });
   });
 
-  app.post("/mcp", async (req, res) => {
-    if (!isAuthorized(req.headers.authorization, req.query.key)) {
-      res.status(401).set("WWW-Authenticate", "Bearer").json({
-        jsonrpc: "2.0",
-        error: { code: -32001, message: "Unauthorized: this server requires its shared secret." },
-        id: null,
-      });
-      return;
-    }
+  const authorize = installAuth(app, process.env);
+  if (!MCP_AUTH_TOKEN && process.env.MCP_OAUTH_RESOURCE === undefined) {
+    console.error("Warning: HTTP access is open. Set MCP_AUTH_TOKEN or configure OAuth to protect your OpenAlex budget.");
+  }
+  app.post("/mcp", authorize, async (req, res) => {
     const server = createServer();
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => transport.close());
@@ -75,13 +72,6 @@ if (fullText.mode !== "libkey" || fullText.libraryId) console.error(describeFull
 // Whether views start folded or open
 const views = viewSettings();
 if (views.warning) console.error(`Warning: ${views.warning}`);
-
-if (transport === "http" && !MCP_AUTH_TOKEN) {
-  console.error(
-    "Warning: MCP_AUTH_TOKEN is not set. Anyone who knows this server's URL can use it, " +
-    "and with it your OpenAlex budget. Set MCP_AUTH_TOKEN to require a shared secret."
-  );
-}
 
 if (transport === "http") {
   runHTTP().catch(error => {

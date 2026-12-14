@@ -117,7 +117,7 @@ The MCP endpoint is `POST /mcp`, and `GET /health` reports status. `render.yaml`
 
 ### Protecting a remote server
 
-Without a secret, anyone who knows the URL can run searches against your OpenAlex budget. Set `MCP_AUTH_TOKEN` to a long random value to require it on every request to `/mcp`:
+Without OAuth or a secret, anyone who knows the URL can run searches against your OpenAlex budget. Set `MCP_AUTH_TOKEN` to a long random value to enable shared-secret access to `/mcp`:
 
 ```bash
 openssl rand -hex 32    # generates a suitable secret
@@ -133,14 +133,57 @@ Clients then present the secret in one of two ways:
 
 - **URL**, for clients that only accept an address and cannot send a header: `https://your-server.example/mcp?key=<secret>`. Treat that whole address as the secret: anyone you share it with can use the server.
 
-Requests without the right secret get a 401. `/health` stays open so the host can check the service is up. On Render, set `MCP_AUTH_TOKEN` in the service's environment settings.
+In shared-secret-only mode, requests without the right secret get a 401. `/health` stays open so the host can check the service is up. On Render, set `MCP_AUTH_TOKEN` in the service's environment settings.
+
+### Connect ChatGPT with OAuth
+
+OAuth is optional and applies to the whole HTTP endpoint, including tool discovery.
+This app is the **resource server**. An external OAuth authorization server handles
+login, consent, PKCE, and token issuance. No login page or client secret is hosted here.
+The stdio transport is unchanged.
+
+1. Choose an authorization server with OAuth or OpenID Connect discovery, authorization
+   code flow with PKCE S256, and support for the MCP `resource` parameter. Register
+   the exact public MCP URL as a distinct API audience. Grant `openalex:read` only to
+   approved accounts. Use signed JWT access tokens (RS256 or ES256) with `iss`, `aud`,
+   `exp`, `sub` and a space-delimited `scope` claim. Opaque tokens are unsupported.
+   Use a separate audience for ID tokens. Configure refresh tokens if needed.
+2. Set these four environment variables together on a staging HTTP service.
+   Copy the issuer (including any trailing slash) and public signing key URL from
+   the provider's discovery document. Replace the examples with your own values.
+
+   | Variable | Example |
+   |---|---|
+   | `MCP_OAUTH_RESOURCE` | `https://your-server.example/mcp` |
+   | `MCP_OAUTH_ISSUER` | `https://login.example.org/` |
+   | `MCP_OAUTH_JWKS_URI` | `https://login.example.org/.well-known/jwks.json` |
+   | `MCP_OAUTH_SUBJECTS` | `user-123,user-456` (exact provider subject IDs) |
+
+3. Keep `MCP_AUTH_TOKEN` set while migrating. Existing clients with that secret
+   retain independent access, including users outside the OAuth allowlist.
+   Remove it only once all clients use OAuth. Partial OAuth settings stop HTTP
+   startup. Removing **all** OAuth settings and the shared secret opens public
+   access. For rollback, verify the shared secret is set before clearing OAuth.
+4. After deploying, check `GET /.well-known/oauth-protected-resource/mcp` for
+   the intended resource and issuer. An anonymous POST to `/mcp` should return
+   401 with a Bearer challenge pointing to the root metadata document.
+   The service retrieves public keys from the configured JWKS URL when validating tokens.
+5. In ChatGPT Plugins choose **Add custom MCP server**, enter the public MCP URL
+   and select **OAuth**. Use the provider's supported registration method.
+   For a predefined client, enter its details in ChatGPT and allowlist the
+   exact callback URL shown by ChatGPT in the provider. Never include a shared
+   secret in the plugin URL. Follow the [OpenAI authentication guide](https://developers.openai.com/plugins/build/auth).
+6. Sign in as an approved user. Confirm the tool list includes
+   `openalex_snowball_works` and try `openalex_search_works` with
+   “curiosity in higher education”. Check that an unapproved account cannot
+   search. Test a legacy client before rolling out to production.
 
 ## Configuration
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `OPENALEX_API_KEY` | Your OpenAlex API key | none (shared budget) |
-| `MCP_AUTH_TOKEN` | Shared secret required on `/mcp` when using the HTTP transport | none (open) |
+| `MCP_AUTH_TOKEN` | Shared secret for HTTP clients, independent of OAuth | none (open unless OAuth is configured) |
 | `TRANSPORT` | `stdio` or `http` | `stdio` |
 | `PORT` | Port for the HTTP transport | `3000` |
 | `FULL_TEXT_LINKS` | Where "Full text" links go: `libkey`, `resolver` or `off` | `libkey`, or `resolver` when `LINK_RESOLVER_URL` is set |
