@@ -324,14 +324,15 @@ When the daily budget is nearly used up, the text ends with a note saying how mu
 ## Development
 
 ```bash
-npm run dev          # rebuild server and views on change
-npm run build        # type-check the views, then build server and views
-npm test             # unit tests and end-to-end tests; offline, a few seconds
-npm run test:live    # tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about two cents
-npm run preview      # writes dist/preview/*.html: each view with made-up data, to open in a browser
+npm run dev             # rebuild server and views on change
+npm run build           # type-check the views, then build server and views
+npm test                # unit tests and end-to-end tests; offline, a few seconds
+npm run typecheck:test  # type-check the tests and scripts, which neither npm test nor the build does
+npm run test:live       # tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about two cents
+npm run preview         # writes dist/preview/*.html: each view with made-up data, to open in a browser
 ```
 
-`npm test` and `npm run build` also run on GitHub for every pull request and every push to `main`, on Node 22 and 24. Dependabot proposes dependency updates weekly; a major update of the MCP SDK or ext-apps needs a check in Claude Desktop before merging, because nothing automated exercises the sandboxed frame the views run in.
+`npm test`, `npm run typecheck:test` and `npm run build` also run on GitHub for every pull request and every push to `main`, on Node 22 and 24. Dependabot proposes dependency updates weekly; a major update of the MCP SDK or ext-apps needs a check in Claude Desktop before merging, because nothing automated exercises the sandboxed frame the views run in.
 
 Layout:
 
