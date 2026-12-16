@@ -32,6 +32,9 @@ jobs:
       # by canned replies. The live suite (npm run test:live) calls the real API,
       # needs a key and costs money, so it is run by hand before a release.
       - run: npm test
+      # The tests run without being type-checked, and the build checks only the
+      # server and the views, so the tests and scripts are checked here
+      - run: npm run typecheck:test
       # Type-checks the views against the server's output types, then builds everything
       - run: npm run build
       # Type-checks the preview data against the output types and fails if a view has none

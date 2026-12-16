@@ -31,7 +31,8 @@ const work = (title: string, year: number | null, authors: string[]): WorkOutput
   abstract: null,
   abstract_truncated: false,
   topics: [],
-  referenced_works_count: 0
+  referenced_works_count: 0,
+  full_text: null
 });
 
 const STATE_OF_OA =
