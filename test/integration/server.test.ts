@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startHarness, textOf, get, post, work, list, type Route } from "../helpers/harness.js";
 import { clearDocsCache } from "../../server/services/docs.js";
+import { EXPORT_MAX_RECORDS } from "../../server/constants.js";
 
 async function withServer(routes: Route[], run: (h: Awaited<ReturnType<typeof startHarness>>) => Promise<void>): Promise<void> {
   const harness = await startHarness(routes);
@@ -30,6 +31,24 @@ test("the server lists every tool, each read-only and each with a view that is r
       assert.ok(view && views.has(view), `${tool.name} points at a registered view (${view})`);
     }
     assert.equal(views.size, 29, "one view per tool");
+  });
+});
+
+test("the server introduces itself: every tool is named in its instructions", async () => {
+  await withServer([], async ({ client }) => {
+    const instructions = client.getInstructions() ?? "";
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      // A whole name, so that openalex_get_author does not pass for openalex_get_author_works
+      assert.match(instructions, new RegExp(`\\b${tool.name}\\b(?!_)`), `${tool.name} is in the instructions`);
+    }
+    assert.match(instructions, /at most 50 results/);
+    assert.match(instructions, /first 10,000 results/);
+    assert.match(instructions, /up to 50 seed works/);
+    assert.match(instructions, /up to 25 references/);
+    assert.match(instructions, new RegExp(`up to ${EXPORT_MAX_RECORDS} works by ID`));
+    // Short, because every conversation carries it
+    assert.ok(instructions.length < 2000, `${instructions.length} characters`);
   });
 });
 
