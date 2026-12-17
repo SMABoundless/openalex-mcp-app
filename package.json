@@ -28,7 +28,7 @@
     "node": "22.x"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "cors": "^2.8.6",
