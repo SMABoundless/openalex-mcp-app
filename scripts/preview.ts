@@ -15,8 +15,10 @@
 // Each page embeds the built view in a frame and plays the host's part of the
 // MCP Apps handshake: it answers the view's hello, then hands it a tool result.
 // Buttons that call the server (paging, sorting, export) get a refusal, since
-// there is no server. This checks layout and colour only; the sandbox, links,
-// clipboard and downloads have to be tested in a real host.
+// there is no server. The Expand button works: the page grants the request,
+// and on all.html the frame then covers the window, as a host's fullscreen
+// does. This checks layout and colour only; the sandbox, links, clipboard and
+// downloads have to be tested in a real host.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type {
@@ -486,7 +488,7 @@ const HOST_SCRIPT = `
           protocolVersion: m.params.protocolVersion,
           hostInfo: { name: "preview", version: "1.0.0" },
           hostCapabilities: { serverTools: {}, openLinks: {} },
-          hostContext: {},
+          hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] },
         } });
       } else if (m.method === "ui/notifications/initialized") {
         send({ method: "ui/notifications/tool-input", params: { arguments: page.args } });
@@ -494,6 +496,12 @@ const HOST_SCRIPT = `
       } else if (m.method === "ui/notifications/size-changed") {
         // As a host does: the frame is as tall as the view says it is
         if (stacked && m.params && m.params.height) frame.style.height = m.params.height + "px";
+      } else if (m.method === "ui/request-display-mode") {
+        // As a host does: grant the mode, then say that the context changed
+        const mode = m.params && m.params.mode === "fullscreen" ? "fullscreen" : "inline";
+        frame.classList.toggle("is-fullscreen", mode === "fullscreen");
+        send({ id: m.id, result: { mode } });
+        send({ method: "ui/notifications/host-context-changed", params: { displayMode: mode } });
       } else if (m.id !== undefined && m.method) {
         send({ id: m.id, result: { isError: true, content: [{ type: "text", text: "This is a preview: there is no server to ask." }] } });
       }
@@ -516,6 +524,7 @@ function writePage(file: string, title: string, names: string[], stacked: boolea
   iframe { display: block; width: 100%; height: 100%; border: 0; }
   body.stacked { height: auto; max-width: 760px; margin: 0 auto; padding: 12px; background: #e9e6df; }
   body.stacked iframe { height: 60px; margin-bottom: 10px; border-radius: 8px; }
+  body.stacked iframe.is-fullscreen { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100% !important; margin: 0; border-radius: 0; }
 </style>
 </head>
 <body${stacked ? ' class="stacked"' : ""}>

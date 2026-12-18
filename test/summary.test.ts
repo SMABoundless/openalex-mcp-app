@@ -1,17 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { shownRange, summarize, SUMMARIZED_TOOLS } from "../ui/shared/utils/summary.js";
+import { UI_FILES } from "../server/resources/ui-resources.js";
 import type { PaginationInfo } from "../server/output-types.js";
 
 const page = (patch: Partial<PaginationInfo> = {}): PaginationInfo =>
   ({ total: 1234, count: 25, page: 1, perPage: 25, hasMore: true, ...patch });
 
 test("every tool with a view has a folded label of its own", () => {
-  const source = readFileSync("server/resources/ui-resources.ts", "utf8");
-  const views = [...source.matchAll(/"([a-z-]+)"[,\n]/g)].map((m) => m[1]).filter((v) => /^(search|get|group|analyze|resolve|query|find|keyword|snowball|export|read)/.test(v));
-  assert.equal(views.length, 29);
-  for (const view of views) {
+  assert.equal(UI_FILES.length, 29);
+  for (const view of UI_FILES) {
     const tool = `openalex_${view.replace(/-/g, "_")}`;
     assert.ok(SUMMARIZED_TOOLS.includes(tool), `no folded label for ${tool}`);
   }

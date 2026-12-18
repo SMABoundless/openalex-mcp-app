@@ -333,7 +333,7 @@ function Snowball({ data, ctx }: { data: SnowballOutput; ctx: ShellContext }) {
 }
 
 render(
-  <AppShell<SnowballOutput> toolName="openalex_snowball_works">
+  <AppShell<SnowballOutput> toolName="openalex_snowball_works" expandable>
     {(data, ctx) => <Snowball data={data} ctx={ctx} />}
   </AppShell>,
   document.getElementById("app")!

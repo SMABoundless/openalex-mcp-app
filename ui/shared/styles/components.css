@@ -60,8 +60,21 @@ body.is-folded { padding: 6px 8px; }
   padding: 3px 9px; border-radius: 9999px;
   background: var(--oa-cat-light); color: var(--oa-cat-dark);
 }
-.brand-note { margin: 0 0 12px; font-size: 0.75rem; line-height: 1rem; color: var(--oa-text-muted); text-align: right; }
+/* The top line of an open view: where the data comes from, then the Expand button on the views that have one */
+.view-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; margin: 0 0 12px; }
+.brand-note { margin: 0; font-size: 0.75rem; line-height: 1rem; color: var(--oa-text-muted); text-align: right; }
 .brand-note a { color: inherit; text-decoration: underline; }
+.expand-button { display: inline-flex; align-items: center; gap: 6px; }
+.expand-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Expanded ---------- */
+/* A view the host shows in the whole window: more room around it, and lines that do not run the width of a wide screen */
+body.is-expanded { padding: 20px 24px; }
+body.is-expanded .app-shell { max-width: 1280px; margin: 0 auto; }
+@media (min-width: 1000px) {
+  body.is-expanded .chart-with-table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  body.is-expanded .chart-with-table .results-table { margin-top: 8px; }
+}
 
 /* ---------- Card ---------- */
 .card {

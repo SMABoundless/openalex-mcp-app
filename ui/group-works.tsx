@@ -39,26 +39,29 @@ function GroupedCounts({ data }: { data: GroupWorksOutput }) {
         </p>
       </header>
 
-      <BarChart data={chartData} horizontal={!isYears} />
+      {/* Side by side when the view is expanded and the window is wide */}
+      <div class="chart-with-table">
+        <BarChart data={chartData} horizontal={!isYears} />
 
-      <table class="results-table">
-        <thead>
-          <tr>
-            <th>{data.label}</th>
-            <th class="num">Works</th>
-            <th class="num">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.groups.map((g) => (
-            <tr key={g.key}>
-              <td>{g.name}</td>
-              <td class="num">{formatNumber(g.count)}</td>
-              <td class="num">{percent(g.share)}</td>
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>{data.label}</th>
+              <th class="num">Works</th>
+              <th class="num">Share</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.groups.map((g) => (
+              <tr key={g.key}>
+                <td>{g.name}</td>
+                <td class="num">{formatNumber(g.count)}</td>
+                <td class="num">{percent(g.share)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {data.works_without_value != null && data.works_without_value > 0 && (
         <p class="muted table-note">
@@ -74,6 +77,6 @@ function GroupedCounts({ data }: { data: GroupWorksOutput }) {
 }
 
 render(
-  <AppShell<GroupWorksOutput> toolName="openalex_group_works">{(data) => <GroupedCounts data={data} />}</AppShell>,
+  <AppShell<GroupWorksOutput> toolName="openalex_group_works" expandable>{(data) => <GroupedCounts data={data} />}</AppShell>,
   document.getElementById("app")!
 );
