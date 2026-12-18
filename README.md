@@ -215,6 +215,17 @@ A conversation that runs several searches fills with views. So each view starts 
 
 Where the host allows a view to store a little data, a view remembers whether its reader opened it, for when the host loads the conversation again. Where it does not, the view goes back to how it started.
 
+## Expanding a view
+
+Three views hold more than fits comfortably in a conversation: the summary of a set of works (`openalex_analyze_works`), the grouped counts (`openalex_group_works`) and snowballing (`openalex_snowball_works`). Each has an `Expand` button at the top right of the open view.
+
+- **`Expand` shows the view in the whole window;** `Exit full view` puts it back in the conversation. Nothing is fetched again, and ticked works stay ticked.
+- **`Hide` on an expanded view** puts it back in the conversation, folded.
+- **The button appears only where the host can do it.** A host that shows views inline only gets no button, and the view works as before.
+- **Expanded, the grouped counts put the chart beside the table** when the window is wide enough, and the summary's rankings spread over more columns.
+
+The server tells the host which views can be expanded on the view's resource (`_meta.ui.availableDisplayModes`), and the view says the same when it connects, for hosts that read only that.
+
 ## Full-text links
 
 The "Full text" link appears on result cards, in a single work's view and text, and as a column in CSV exports. Four settings, all optional, decide where it goes. Set them where you set `OPENALEX_API_KEY`: the `env` block of your MCP client's configuration, or the environment of the HTTP service.

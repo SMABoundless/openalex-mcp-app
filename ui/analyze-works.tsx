@@ -101,6 +101,6 @@ function Summary({ data, ctx }: { data: AnalyzeWorksOutput; ctx: ShellContext })
 }
 
 render(
-  <AppShell<AnalyzeWorksOutput> toolName="openalex_analyze_works">{(data, ctx) => <Summary data={data} ctx={ctx} />}</AppShell>,
+  <AppShell<AnalyzeWorksOutput> toolName="openalex_analyze_works" expandable>{(data, ctx) => <Summary data={data} ctx={ctx} />}</AppShell>,
   document.getElementById("app")!
 );

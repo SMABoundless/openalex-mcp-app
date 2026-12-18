@@ -387,6 +387,31 @@ test("a view resource is served with the clipboard permission its copy buttons n
   });
 });
 
+test("the three expandable views, and only they, tell the host they can be shown in fullscreen", async () => {
+  type Ui = { ui?: { availableDisplayModes?: string[]; permissions?: Record<string, unknown> } };
+  await withServer([], async ({ client }) => {
+    const { resources } = await client.listResources();
+    const declared = resources
+      .filter(r => (r._meta as Ui | undefined)?.ui?.availableDisplayModes)
+      .map(r => r.uri)
+      .sort();
+    assert.deepEqual(declared, ["analyze-works", "group-works", "snowball-works"].map(name => `ui://openalex/${name}.html`));
+    for (const r of resources) {
+      const modes = (r._meta as Ui | undefined)?.ui?.availableDisplayModes;
+      if (modes) assert.deepEqual(modes, ["inline", "fullscreen"], r.uri);
+    }
+
+    // The page itself says the same, and keeps its clipboard permission.
+    // The view files are build output; skip quietly when the views have not been built
+    const read = await client.readResource({ uri: "ui://openalex/analyze-works.html" }).catch(() => null);
+    if (!read) return;
+    const item = read.contents[0] as { _meta?: Ui };
+    assert.deepEqual(item._meta?.ui, { permissions: { clipboardWrite: {} }, availableDisplayModes: ["inline", "fullscreen"] });
+    const plain = await client.readResource({ uri: "ui://openalex/search-works.html" });
+    assert.deepEqual((plain.contents[0] as { _meta?: Ui })._meta?.ui, { permissions: { clipboardWrite: {} } });
+  });
+});
+
 test("read_docs fetches a page from the help site once, returns a section, and lists headings when none matches", async () => {
   clearDocsCache();
   const page = "<!-- editors\' note -->\n# Search\n\nIntro.\n\n## Wildcards\n\nA star.\n\n```\n# a comment\n```\n\n## Proximity\n\nNear.\n";
