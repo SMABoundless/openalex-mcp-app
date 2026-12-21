@@ -1,0 +1,33 @@
+# Describes the OpenAlex MCP App for GitHub's "Cite this repository" and for
+# Zenodo. Keep `version` in step with package.json, and add `doi:` once
+# Zenodo has minted one.
+cff-version: 1.2.0
+message: "If this app helped your research, please cite it as below."
+type: software
+title: OpenAlex MCP App
+version: "1.0.0"
+authors:
+  - family-names: Adams
+    given-names: Steven M.
+    affiliation: Northwestern University Libraries
+    orcid: "https://orcid.org/0000-0001-6443-7699"
+repository-code: "https://github.com/SMABoundless/openalex-mcp-app"
+license: MIT
+abstract: >-
+  An MCP server for OpenAlex, the open catalog of scholarly works, authors,
+  institutions, journals, publishers and funders, with interactive views for
+  hosts that support MCP Apps. It searches the literature by keyword or
+  meaning, follows citations and snowballs from seed papers, profiles authors,
+  institutions, journals, funders and topics, counts and analyses sets of
+  works, checks reference lists for missing or retracted works, reads open
+  peer reviews, and exports results as RIS, BibTeX or CSV.
+keywords:
+  - OpenAlex
+  - literature search
+  - citation analysis
+  - snowballing
+  - bibliometrics
+  - scholarly metadata
+  - libraries
+  - Model Context Protocol
+  - MCP Apps
