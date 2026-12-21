@@ -1,5 +1,7 @@
 # OpenAlex MCP App
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25474339.svg)](https://doi.org/10.5281/zenodo.25474339)
+
 An MCP server for [OpenAlex](https://openalex.org), the open catalog of scholarly works, authors, institutions, journals, publishers and funders, with interactive views for hosts that support [MCP Apps](https://modelcontextprotocol.io).
 
 Ask your assistant to search the literature, look up a paper, follow its citations, find related work, profile an author, institution, journal, publisher, funder or subject, count works by year, author, publisher, open access status and more, get a one-call overview of a set of works, check a reference list for works that don't exist or have been retracted, read a paper's open peer reviews, export results to Zotero or a screening tool, build a thorough search from words and OpenAlex keywords, or run a query written in OpenAlex's own query language. In hosts that render MCP Apps, such as Claude Desktop and claude.ai, each answer also appears as a view with result cards, charts and paging. In hosts that don't, such as Claude Code, the same tools work as ordinary text tools.
@@ -351,6 +353,10 @@ Layout:
 - `server/output-types.ts` — the shape of each tool's structured data. The server and the views both import it, so a renamed field fails the build.
 - `ui/` — one Preact view per tool, each built into a single HTML file under `dist/ui/`. `ui/shared/styles/base.css` holds the design tokens and the app's accent colour.
 - `test/` — unit tests for the pure logic (`test/*.test.ts`); end-to-end tests in `test/integration/`, where a real MCP client calls the real server and OpenAlex is replaced by canned replies; and `test/live/`, run by hand against the real API. There are no tests of the views themselves.
+
+## Citing
+
+To cite the app, use the DOI [10.5281/zenodo.25474339](https://doi.org/10.5281/zenodo.25474339), which always resolves to the latest release; each release on [Zenodo](https://doi.org/10.5281/zenodo.25474339) also has a DOI of its own. GitHub's "Cite this repository" button gives the same record from [CITATION.cff](CITATION.cff).
 
 ## License
 
