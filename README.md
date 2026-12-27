@@ -266,7 +266,7 @@ The setting belongs to the installation, not to each reader: everyone who uses o
 
 - The view offers the file for download through the host, and a button to copy its text. A file under 20,000 characters is also returned as text, for clients without views.
 - Repeats are removed by DOI, then OpenAlex ID, and listed. A preprint and its published version are separate OpenAlex records with different DOIs, so both are kept.
-- Author names arrive from OpenAlex as one string and are turned into "Surname, Given" by rule (the last word, plus lower-case particles such as "van der"). That is wrong for some names, for example those written family name first.
+- Author names arrive from OpenAlex as one string and are turned into "Surname, Given" by rule: the last word, plus particles such as "van der" or "De", with "Groth P" read as family name first. A group's name ("The RESPOND Study Group") is kept whole, by the words that mark a group. The rule is wrong for some names, for example a family name of two words with nothing joining them ("Federico García Lorca"), and a group with no such word in its name.
 - OpenAlex's machine-assigned keywords are not exported as keywords, so they are not mistaken for the authors' own.
 - The counts cover identification only. Screening and inclusion numbers for a PRISMA diagram come from the screening tool.
 
