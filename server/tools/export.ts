@@ -77,7 +77,7 @@ Args:
 Returns: The file, with how many records it holds, how many works matched, how many duplicates were removed (by DOI, then OpenAlex ID) and which, and any identifiers that were not found. In a host that shows views, the file can be downloaded or copied from the view.
 
 Limits to tell the user about:
-  - Author names are turned into "Surname, Given" by rule, which is wrong for some names.
+  - Author names are turned into "Surname, Given" by rule, and a group's name ("The RESPOND Study Group") is kept whole. The rule is wrong for some names, such as a family name of two words.
   - A preprint and its published version are separate records with different DOIs, so both are kept.
   - The numbers here cover identification only. Screening and inclusion counts for a PRISMA diagram come from the screening tool.
 

@@ -189,3 +189,28 @@ test("summariseRepeats counts how often each work was repeated", () => {
   assert.equal(summariseRepeats(["W1", "W2", "W1", "W1"]), "W1 ×3, W2");
   assert.equal(summariseRepeats([]), "");
 });
+
+test("a group among the authors is one author, whole, in RIS and BibTeX", () => {
+  const authors = ["Paul Groth", "Oda T", "The RESPOND Study Group", "Smith and Jones Consortium", "Martin Luther King Jr.", "et al."];
+  const ris = toRis([record({ authors })]).split("\r\n");
+  assert.deepEqual(ris.filter(l => l.startsWith("AU  - ")), [
+    "AU  - Groth, Paul", "AU  - Oda, T", "AU  - The RESPOND Study Group", "AU  - Smith and Jones Consortium", "AU  - King, Martin Luther, Jr."
+  ]);
+  const bib = toBibtex([record({ authors })]);
+  // In braces, BibTeX neither turns the group's name round nor splits it at "and"
+  assert.ok(bib.includes("  author = {Groth, Paul and Oda, T and {The RESPOND Study Group} and {Smith and Jones Consortium} and King, Jr., Martin Luther and others},"), bib);
+});
+
+test("a citation key takes the family name, and only the start of a group's name", () => {
+  assert.equal(bibtexKey(record({ authors: ["Miriam Di Nunzio"] })), "dinunzio2018-W2741809807");
+  assert.equal(bibtexKey(record({ authors: ["Groth P"] })), "groth2018-W2741809807");
+  assert.equal(bibtexKey(record({ authors: ["on behalf of the Happy and Healthy Children Steering Group"] })), "onbehalfofthehappyandhea2018-W2741809807");
+});
+
+test("OpenAlex's newer types are not left as generic records", () => {
+  assert.deepEqual(["conference-paper", "conference-abstract", "book-review", "data-paper", "software"].map(risType), ["CONF", "JOUR", "JOUR", "JOUR", "COMP"]);
+  assert.deepEqual(["conference-paper", "conference-abstract", "book-review", "software"].map(bibtexType), ["inproceedings", "article", "article", "misc"]);
+  const bib = toBibtex([record({ type: "conference-paper", source: "Proceedings of the Example Conference" })]);
+  assert.match(bib, /^@inproceedings\{/);
+  assert.match(bib, /  booktitle = \{Proceedings of the Example Conference\}/);
+});

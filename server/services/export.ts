@@ -4,7 +4,7 @@
 // Rayyan), so the format details are the feature. The ones that bite:
 //   - RIS tags are `XX  - value` with TWO spaces before the dash, records end
 //     with `ER  - `, and lines end with CRLF.
-//   - RIS and BibTeX want authors as "Surname, Given".
+//   - RIS and BibTeX want authors as "Surname, Given", and a group's name whole.
 //   - BibTeX lowercases a title unless it is brace-protected, and treats several
 //     characters as syntax.
 //   - CSV needs quoting per RFC 4180.
@@ -14,7 +14,10 @@
 import type { Work } from "../types.js";
 import { reconstructAbstract } from "./format-utils.js";
 import { fullTextConfig, fullTextUrl, type FullTextConfig } from "./full-text.js";
+import { bibtexName, isEtAl, splitName, surnameFirst } from "./names.js";
 import { shortId } from "./openalex-client.js";
+
+export { surnameFirst };
 
 const CRLF = "\r\n";
 
@@ -82,45 +85,14 @@ export function toExportRecord(work: Work, options: { abstracts: boolean }): Exp
 }
 
 // ============================================
-// Author names
-// ============================================
-
-// Lower-case words that belong to a surname: "van Gogh", "de la Cruz", "al-Sayed"
-const PARTICLES = new Set([
-  "van", "von", "der", "den", "de", "del", "della", "di", "da", "das", "do", "dos", "du", "la", "le", "ter", "ten", "bin", "ibn", "al", "el", "y"
-]);
-const SUFFIX = /^(jr|sr|ii|iii|iv)\.?$/i;
-
-/**
- * "Heather Piwowar" -> "Piwowar, Heather", the form RIS and BibTeX expect.
- *
- * OpenAlex gives one display string per author, so the surname is a judgement:
- * the last word, plus any lower-case particles before it. A name already
- * containing a comma is left alone, and so is a single word. This will be
- * wrong for some names, such as those written family name first.
- */
-export function surnameFirst(name: string): string {
-  const clean = name.replace(/\s+/g, " ").trim();
-  if (clean.includes(",")) return clean;
-  const parts = clean.split(" ");
-  let suffix = "";
-  if (parts.length > 2 && SUFFIX.test(parts[parts.length - 1])) suffix = parts.pop()!;
-  if (parts.length < 2) return clean;
-  let start = parts.length - 1;
-  while (start > 1 && PARTICLES.has(parts[start - 1].toLowerCase()) && parts[start - 1] === parts[start - 1].toLowerCase()) start--;
-  const surname = parts.slice(start).join(" ");
-  const given = parts.slice(0, start).join(" ");
-  return `${surname}, ${given}${suffix ? `, ${suffix}` : ""}`;
-}
-
-// ============================================
 // RIS
 // ============================================
 
 const RIS_TYPES: Record<string, string> = {
   article: "JOUR", review: "JOUR", letter: "JOUR", editorial: "JOUR", erratum: "JOUR", retraction: "JOUR",
-  "peer-review": "JOUR", preprint: "UNPB", book: "BOOK", "book-chapter": "CHAP", dissertation: "THES",
-  dataset: "DATA", report: "RPRT", standard: "STAND", "reference-entry": "ENCYC"
+  "peer-review": "JOUR", "book-review": "JOUR", "conference-abstract": "JOUR", "data-paper": "JOUR", "software-paper": "JOUR",
+  "conference-paper": "CONF", preprint: "UNPB", book: "BOOK", "book-chapter": "CHAP", dissertation: "THES",
+  dataset: "DATA", software: "COMP", report: "RPRT", standard: "STAND", "reference-entry": "ENCYC"
 };
 
 /** RIS reference type for an OpenAlex work type; GEN when there is no close match. */
@@ -133,7 +105,7 @@ const risLine = (tag: string, value: string): string => `${tag}  - ${oneLine(val
 
 function risRecord(r: ExportRecord): string {
   const lines = [risLine("TY", risType(r.type)), risLine("TI", r.title)];
-  for (const author of r.authors) lines.push(risLine("AU", surnameFirst(author)));
+  for (const author of r.authors) if (!isEtAl(author)) lines.push(risLine("AU", surnameFirst(author)));
   if (r.source) lines.push(risLine("T2", r.source));
   if (r.year != null) lines.push(risLine("PY", String(r.year)));
   if (r.date) lines.push(risLine("DA", r.date.replace(/-/g, "/")));
@@ -174,12 +146,16 @@ export function texEscape(text: string): string {
 
 const BIBTEX_TYPES: Record<string, string> = {
   article: "article", review: "article", letter: "article", editorial: "article", erratum: "article",
-  book: "book", "book-chapter": "incollection", dissertation: "phdthesis", report: "techreport", preprint: "unpublished"
+  "book-review": "article", "conference-abstract": "article", "data-paper": "article", "software-paper": "article",
+  "conference-paper": "inproceedings", book: "book", "book-chapter": "incollection", dissertation: "phdthesis", report: "techreport", preprint: "unpublished"
 };
 
 export function bibtexType(type: string | null): string {
   return BIBTEX_TYPES[type ?? ""] ?? "misc";
 }
+
+/** The most letters of a name a citation key carries; a group's name can run to a line. */
+const KEY_NAME_LETTERS = 24;
 
 /**
  * Citation key: first author's surname, year and OpenAlex ID. The ID is there
@@ -187,8 +163,8 @@ export function bibtexType(type: string | null): string {
  * drops a reference whose key is a duplicate.
  */
 export function bibtexKey(r: ExportRecord): string {
-  const surname = surnameFirst(r.authors[0] ?? "").split(",")[0]
-    .normalize("NFKD").replace(/[^A-Za-z]/g, "").toLowerCase() || "anon";
+  const surname = splitName(r.authors[0] ?? "").family
+    .normalize("NFKD").replace(/[^A-Za-z]/g, "").toLowerCase().slice(0, KEY_NAME_LETTERS) || "anon";
   return `${surname}${r.year ?? "nd"}-${r.id}`;
 }
 
@@ -197,9 +173,9 @@ function bibtexEntry(r: ExportRecord): string {
   const fields: [string, string][] = [];
   // The extra braces keep the title's capitals
   fields.push(["title", `{${texEscape(oneLine(r.title))}}`]);
-  if (r.authors.length > 0) fields.push(["author", r.authors.map(a => texEscape(surnameFirst(a))).join(" and ")]);
+  if (r.authors.length > 0) fields.push(["author", r.authors.map(a => bibtexName(a, texEscape)).join(" and ")]);
   if (r.source) {
-    const field = type === "article" ? "journal" : type === "incollection" ? "booktitle" : type === "techreport" ? "institution" : type === "phdthesis" ? "school" : "howpublished";
+    const field = type === "article" ? "journal" : type === "incollection" || type === "inproceedings" ? "booktitle" : type === "techreport" ? "institution" : type === "phdthesis" ? "school" : "howpublished";
     fields.push([field, texEscape(r.source)]);
   }
   if (r.year != null) fields.push(["year", String(r.year)]);
