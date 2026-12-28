@@ -169,6 +169,21 @@ export function texEscape(text: string): string {
     .split(LONE_CLOSE_MARKER).join("\\textbraceright{}");
 }
 
+/**
+ * A DOI or an address for a BibTeX field. Zotero, biblatex and the LaTeX
+ * packages that make links read these fields as they stand, so nothing in
+ * them is escaped: "\_" would reach the reader as a backslash in the link.
+ * BibTeX still counts their braces, though, and one with no partner would
+ * leave the field open or close it early. Such a brace is written as %7B or
+ * %7D, the way a web address writes a brace, so a link made from the field
+ * still leads to the same place.
+ */
+export function bibtexVerbatim(value: string): string {
+  const chars = [...value];
+  const lone = loneBraces(chars);
+  return chars.map((c, i) => (lone.has(i) ? (c === "{" ? "%7B" : "%7D") : c)).join("");
+}
+
 const BIBTEX_TYPES: Record<string, string> = {
   article: "article", review: "article", letter: "article", editorial: "article", erratum: "article",
   "book-review": "article", "conference-abstract": "article", "data-paper": "article", "software-paper": "article",
@@ -207,8 +222,9 @@ function bibtexEntry(r: ExportRecord): string {
   if (r.volume) fields.push(["volume", texEscape(r.volume)]);
   if (r.issue) fields.push(["number", texEscape(r.issue)]);
   if (r.firstPage) fields.push(["pages", texEscape(r.lastPage && r.lastPage !== r.firstPage ? `${r.firstPage}--${r.lastPage}` : r.firstPage)]);
-  if (r.doi) fields.push(["doi", texEscape(r.doi)]);
-  fields.push(["url", texEscape(r.url)]);
+  // A DOI and an address are written as they stand: see bibtexVerbatim
+  if (r.doi) fields.push(["doi", bibtexVerbatim(r.doi)]);
+  fields.push(["url", bibtexVerbatim(r.url)]);
   if (type === "unpublished") fields.push(["note", "Preprint"]);
   if (r.abstract) fields.push(["abstract", texEscape(oneLine(r.abstract))]);
   return `@${type}{${bibtexKey(r)},\n${fields.map(([k, v]) => `  ${k} = {${v}}`).join(",\n")}\n}`;

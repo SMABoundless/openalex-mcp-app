@@ -6,6 +6,7 @@ import {
   risType,
   toRis,
   texEscape,
+  bibtexVerbatim,
   bibtexKey,
   bibtexType,
   toBibtex,
@@ -233,4 +234,26 @@ test("a brace without its partner cannot break the BibTeX file", () => {
   const bib = toBibtex([record({ title: "Best-evidence {Ministry of Education, 2004) suggests", source: "Journal {X", abstract: "An abstract with a stray } brace." }), record({ id: "W9" })]);
   assert.ok(bracesBalance(bib), "every brace in the file has its partner");
   assert.match(bib, /title = \{\{Best-evidence \\textbraceleft\{\}Ministry of Education, 2004\) suggests\}\}/);
+});
+
+test("a DOI or an address is written as it stands, except a brace without its partner", () => {
+  // Zotero, biblatex and LaTeX's link packages read these fields as they are, so "_", "%", "#", "&" and "~" must not gain a backslash
+  assert.equal(bibtexVerbatim("10.1007/978-981-16-6034-4_13"), "10.1007/978-981-16-6034-4_13");
+  assert.equal(bibtexVerbatim("https://example.org/~a_b?x=1&y=50%25#top"), "https://example.org/~a_b?x=1&y=50%25#top");
+  assert.equal(bibtexVerbatim("10.1002/(SICI)1097-4571(199009)41:6<391::AID-ASI1>3.0.CO;2-9"), "10.1002/(SICI)1097-4571(199009)41:6<391::AID-ASI1>3.0.CO;2-9");
+  assert.equal(bibtexVerbatim("10.1000/a{b}c"), "10.1000/a{b}c");
+  // BibTeX counts the braces all the same; one with no partner is written the way a web address writes it
+  assert.equal(bibtexVerbatim("10.1000/a{b"), "10.1000/a%7Bb");
+  assert.equal(bibtexVerbatim("10.1000/a}b{c"), "10.1000/a%7Db%7Bc");
+  const bib = toBibtex([
+    record({ doi: "10.1007/978-981-16-6034-4_13", url: "https://doi.org/10.1007/978-981-16-6034-4_13" }),
+    record({ id: "W8", doi: null, url: "http://example.org/~lee/a_b.php?x=1&y=2%20z#s3" }),
+    record({ id: "W9", doi: "10.1000/a{b_c", url: "https://doi.org/10.1000/a{b_c", source: "Food & Function" })
+  ]);
+  assert.ok(bib.includes("  doi = {10.1007/978-981-16-6034-4_13},\n  url = {https://doi.org/10.1007/978-981-16-6034-4_13}"));
+  assert.ok(bib.includes("  url = {http://example.org/~lee/a_b.php?x=1&y=2%20z#s3}"));
+  assert.ok(bib.includes("  doi = {10.1000/a%7Bb_c},\n  url = {https://doi.org/10.1000/a%7Bb_c}"));
+  // Every other field is still escaped
+  assert.ok(bib.includes("journal = {Food \\& Function}"));
+  assert.ok(bracesBalance(bib), "every brace in the file has its partner");
 });
