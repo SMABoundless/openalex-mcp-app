@@ -8,6 +8,7 @@ import {
   texEscape,
   bibtexVerbatim,
   bibtexKey,
+  bibtexKeys,
   bibtexType,
   toBibtex,
   csvCell,
@@ -120,6 +121,20 @@ test("texEscape escapes TeX's special characters without mangling a backslash", 
   assert.equal(texEscape("R&D: 50% of $x_1 #1 {a}"), "R\\&D: 50\\% of \\$x\\_1 \\#1 \\{a\\}");
   assert.equal(texEscape("a\\b"), "a\\textbackslash{}b");
   assert.equal(texEscape("~x^2"), "\\textasciitilde{}x\\textasciicircum{}2");
+});
+
+test("a citation key holds only letters, digits and the hyphen before the ID, and no two are the same", () => {
+  // Nothing from the ID that could end the key early or unbalance the entry
+  assert.equal(bibtexKey(record({ id: "W27418,09}807 {x" })), "piwowar2018-W2741809807x");
+  assert.equal(bibtexKey(record({ id: "https://openalex.org/W9" })), "piwowar2018-httpsopenalexorgW9");
+  assert.equal(bibtexKey(record({ id: "" })), "piwowar2018");
+  assert.equal(bibtexKey(record({ id: " ,{}%#\\ " })), "piwowar2018");
+  // The same key twice would make BibTeX drop the second reference
+  assert.deepEqual(bibtexKeys([record({ id: "" }), record({ id: "," }), record({ id: "W1" }), record({ id: "w1" }), record({ id: "W,1" })]),
+    ["piwowar2018", "piwowar2018a", "piwowar2018-W1", "piwowar2018-w1a", "piwowar2018-W1b"]);
+  const bib = toBibtex([record({ id: "W1,}" }), record({ id: "W1" }), record({ id: "" })]);
+  assert.deepEqual([...bib.matchAll(/^@\w+\{(.*),$/gm)].map(m => m[1]), ["piwowar2018-W1", "piwowar2018-W1a", "piwowar2018"]);
+  assert.ok(bracesBalance(bib), "every brace in the file has its partner");
 });
 
 test("BibTeX entries have unique keys, a brace-protected title and surname-first authors", () => {

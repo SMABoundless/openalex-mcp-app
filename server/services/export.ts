@@ -200,15 +200,43 @@ const KEY_NAME_LETTERS = 24;
 /**
  * Citation key: first author's surname, year and OpenAlex ID. The ID is there
  * because surname and year collide in any sizeable set, and BibTeX silently
- * drops a reference whose key is a duplicate.
+ * drops a reference whose key is a duplicate. Only the ID's letters and digits
+ * go in: a comma, a brace or a space in a key breaks the entry it heads.
  */
 export function bibtexKey(r: ExportRecord): string {
   const surname = splitName(r.authors[0] ?? "").family
     .normalize("NFKD").replace(/[^A-Za-z]/g, "").toLowerCase().slice(0, KEY_NAME_LETTERS) || "anon";
-  return `${surname}${r.year ?? "nd"}-${r.id}`;
+  const id = String(r.id ?? "").replace(/[^A-Za-z0-9]/g, "");
+  return `${surname}${r.year ?? "nd"}${id ? `-${id}` : ""}`;
 }
 
-function bibtexEntry(r: ExportRecord): string {
+/** a, b, … z, aa, ab, … */
+function keySuffix(n: number): string {
+  let s = "";
+  let i = n;
+  do {
+    s = String.fromCharCode(97 + (i % 26)) + s;
+    i = Math.floor(i / 26) - 1;
+  } while (i >= 0);
+  return s;
+}
+
+/**
+ * A key for each record, no two the same whatever their case (BibTeX does not
+ * tell "Lee2020" from "lee2020"). A record whose key is taken gets a, b, c… after it.
+ */
+export function bibtexKeys(records: ExportRecord[]): string[] {
+  const used = new Set<string>();
+  return records.map(r => {
+    const base = bibtexKey(r);
+    let key = base;
+    for (let n = 0; used.has(key.toLowerCase()); n++) key = `${base}${keySuffix(n)}`;
+    used.add(key.toLowerCase());
+    return key;
+  });
+}
+
+function bibtexEntry(r: ExportRecord, key: string): string {
   const type = bibtexType(r.type);
   const fields: [string, string][] = [];
   // The extra braces keep the title's capitals
@@ -227,12 +255,13 @@ function bibtexEntry(r: ExportRecord): string {
   fields.push(["url", bibtexVerbatim(r.url)]);
   if (type === "unpublished") fields.push(["note", "Preprint"]);
   if (r.abstract) fields.push(["abstract", texEscape(oneLine(r.abstract))]);
-  return `@${type}{${bibtexKey(r)},\n${fields.map(([k, v]) => `  ${k} = {${v}}`).join(",\n")}\n}`;
+  return `@${type}{${key},\n${fields.map(([k, v]) => `  ${k} = {${v}}`).join(",\n")}\n}`;
 }
 
 export function toBibtex(records: ExportRecord[]): string {
   if (records.length === 0) return "";
-  return records.map(bibtexEntry).join("\n\n") + "\n";
+  const keys = bibtexKeys(records);
+  return records.map((r, i) => bibtexEntry(r, keys[i])).join("\n\n") + "\n";
 }
 
 // ============================================
