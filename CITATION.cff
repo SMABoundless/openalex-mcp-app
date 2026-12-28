@@ -5,7 +5,7 @@ cff-version: 1.2.0
 message: "If this app helped your research, please cite it as below."
 type: software
 title: OpenAlex MCP App
-version: "1.0.0"
+version: "1.0.1"
 doi: 10.5281/zenodo.25474339
 authors:
   - family-names: Adams
