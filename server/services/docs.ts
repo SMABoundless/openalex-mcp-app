@@ -125,7 +125,7 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
     response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.0.1" }
+      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.0.2" }
     });
   } catch {
     // A page fetched earlier is better than none, even if it is more than a day old
