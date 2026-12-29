@@ -47,12 +47,12 @@ test("a search that found nothing says so as a warning", () => {
 
 test("a reference check puts retractions and missing references in badges", () => {
   const s = summarize("openalex_resolve_references", {
-    results: [],
-    summary: { total: 12, matched: 7, likely: 2, possible: 2, not_found: 1, errors: 0, retracted: 1, withdrawn: 0 },
+    results: [], notice: null,
+    summary: { total: 12, matched: 7, with_problems: 3, likely: 2, possible: 2, not_found: 1, errors: 0, retracted: 1, withdrawn: 0 },
   });
   assert.equal(s.title, "Reference check");
   assert.deepEqual(s.facts, ["12 references", "9 found", "2 to check"]);
-  assert.deepEqual(s.alerts, [{ tone: "bad", text: "1 retracted" }, { tone: "warn", text: "1 not found" }]);
+  assert.deepEqual(s.alerts, [{ tone: "bad", text: "1 retracted" }, { tone: "warn", text: "3 with errors" }, { tone: "warn", text: "1 not found" }]);
 });
 
 test("a keyword search warns about missed seeds", () => {

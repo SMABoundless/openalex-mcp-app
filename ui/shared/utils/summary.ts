@@ -196,6 +196,7 @@ const SUMMARIES: Record<string, (data: unknown, args: Args) => ViewSummary> = {
     const alerts: SummaryAlert[] = [];
     if (s.retracted > 0) alerts.push({ tone: "bad", text: `${num(s.retracted)} retracted` });
     if (s.withdrawn > 0) alerts.push({ tone: "bad", text: `${num(s.withdrawn)} withdrawn or removed` });
+    if (s.with_problems > 0) alerts.push({ tone: "warn", text: `${num(s.with_problems)} with errors` });
     if (s.not_found > 0) alerts.push({ tone: "warn", text: `${num(s.not_found)} not found` });
     if (s.errors > 0) alerts.push({ tone: "warn", text: `${num(s.errors)} not checked` });
     return {

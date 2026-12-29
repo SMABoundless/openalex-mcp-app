@@ -15,6 +15,7 @@ export interface Call {
   url: URL;
   /** Parsed JSON body of a POST; undefined otherwise */
   body?: Record<string, unknown>;
+  headers: Headers;
 }
 
 export interface Route {
@@ -49,7 +50,7 @@ export async function startHarness(routes: Route[]): Promise<Harness> {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input.toString() : input.url);
     const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
-    const call: Call = { method: init?.method ?? "GET", url, body };
+    const call: Call = { method: init?.method ?? "GET", url, body, headers: new Headers(init?.headers) };
     calls.push(call);
     const route = routes.find(r => r.match(call));
     if (!route) {
@@ -107,6 +108,10 @@ export function post(path: "/" | "/query", test: (oql: string, body: Record<stri
     call.url.pathname === path &&
     test(String(call.body?.oql ?? ""), call.body ?? {});
 }
+
+/** Matches a list sent to OpenAlex's reference check. */
+export const referenceCheck: Route["match"] = call =>
+  call.method === "POST" && call.url.hostname === "api.openalex.org" && call.url.pathname === "/references/check";
 
 /** A minimal OpenAlex work record. */
 export function work(n: number, overrides: Record<string, unknown> = {}): Record<string, unknown> {

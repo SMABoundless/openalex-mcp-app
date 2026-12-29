@@ -87,8 +87,19 @@ export const INSTITUTION_LIST_FIELDS = [
 // openalex_analyze_works charts this many recent years
 export const ANALYZE_YEARS = 25;
 
-// openalex_resolve_references accepts this many references in one call
-export const MAX_REFERENCES = 25;
+// openalex_resolve_references accepts this many references in one call. With a
+// key they go to OpenAlex's reference check, which takes 100 at a time.
+// Without one the app does the matching, a search or more for each citation.
+export const MAX_REFERENCES = OPENALEX_API_KEY ? 100 : 25;
+
+// The lengths of reference OpenAlex's reference check accepts
+export const REFERENCE_CHECK_MIN_CHARS = 3;
+export const REFERENCE_CHECK_MAX_CHARS = 1000;
+// It can take a minute when busy; OpenAlex asks for a timeout of at least this
+export const REFERENCE_CHECK_TIMEOUT_MS = 90_000;
+// When the reference check fails, at most this many citations are searched for
+// one by one, so that a long list does not outlast the client's patience
+export const FALLBACK_MAX_SEARCHES = 25;
 
 // Requests in flight at once when a tool makes several. Higher values trip
 // OpenAlex's per-second limit.

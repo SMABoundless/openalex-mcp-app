@@ -220,7 +220,7 @@ export const ResolveReferencesInputSchema = {
     .max(MAX_REFERENCES)
     .describe(
       `The references to check, one per item (1-${MAX_REFERENCES}). Each can be a DOI, a PMID, a PMCID, an OpenAlex ID, ` +
-      "or a citation in any style. A citation that contains a DOI is looked up by that DOI."
+      "or a citation in any style, whole and as printed."
     ),
 };
 

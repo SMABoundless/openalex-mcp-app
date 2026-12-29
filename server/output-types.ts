@@ -384,9 +384,25 @@ export interface AnalyzeWorksOutput {
 
 // ---------- Checking references ----------
 
-// matched: found by its identifier. likely / possible: found by searching for
-// the title, with strong / partial agreement. not_found: nothing close enough.
+// matched: OpenAlex's reference check found the work, or its identifier did.
+// It does not mean every detail is right: see problems. likely / possible:
+// strong / partial agreement. not_found: nothing close enough.
 export type ReferenceStatus = "matched" | "likely" | "possible" | "not_found" | "error";
+
+export type ReferenceMethod =
+  | "doi" | "pmid" | "pmcid" | "arxiv" | "openalex_id"
+  // By an identifier of a kind this app does not know
+  | "identifier"
+  // By OpenAlex's reference check, from the words of the reference
+  | "reference_text"
+  | "title_search" | "semantic_search";
+
+/** Something a reference gets wrong about the work it cites */
+export interface ReferenceProblem {
+  field: "identifier" | "title" | "authors" | "year";
+  // For people, e.g. "DOI belongs to another work"
+  label: string;
+}
 
 export interface ResolvedReference {
   // Position in the list that was submitted, starting at 1
@@ -394,21 +410,32 @@ export interface ResolvedReference {
   input: string;
   status: ReferenceStatus;
   // How the work was found; null when it was not
-  method: "doi" | "pmid" | "pmcid" | "openalex_id" | "title_search" | "semantic_search" | null;
+  method: ReferenceMethod | null;
   work: WorkOutput | null;
+  // True when only the work's basic details could be read, so its citation
+  // count, type and access are unknown, not zero or closed
+  work_is_basic: boolean;
+  // What the reference gets wrong. Only OpenAlex's reference check names these;
+  // an empty list means no error was seen, not that every detail is right
+  problems: ReferenceProblem[];
   is_retracted: boolean;
   // Withdrawn or removed by its publisher, host or authors, without being retracted
   is_withdrawn: boolean;
-  // Share of the work's title words that appear in the reference, 0-1
+  // Share of the work's title words that appear in the reference, 0-1; null
+  // when OpenAlex's reference check did the matching
   title_similarity: number | null;
   notes: string[];
 }
 
 export interface ResolveReferencesOutput {
   results: ResolvedReference[];
+  // Why this app's simpler check was used for some or all of the list, and what it can miss
+  notice: string | null;
   summary: {
     total: number;
     matched: number;
+    // Of those matched, how many get something wrong
+    with_problems: number;
     likely: number;
     possible: number;
     not_found: number;

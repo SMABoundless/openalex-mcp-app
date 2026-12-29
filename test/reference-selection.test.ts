@@ -10,6 +10,8 @@ const row = (index: number, patch: Partial<ResolvedReference>): ResolvedReferenc
   status: "matched",
   method: "doi",
   work: null,
+  work_is_basic: false,
+  problems: [],
   is_retracted: false,
   is_withdrawn: false,
   title_similarity: 1,
