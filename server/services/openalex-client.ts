@@ -190,7 +190,7 @@ async function send(url: URL, init: { method?: "GET" | "POST"; body?: string } =
         body: init.body,
         headers: {
           "Accept": "application/json",
-          "User-Agent": "openalex-mcp-app/1.0.1",
+          "User-Agent": "openalex-mcp-app/1.0.2",
           ...(init.body != null ? { "Content-Type": "application/json" } : {})
         }
       });
