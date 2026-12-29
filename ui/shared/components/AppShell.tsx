@@ -73,7 +73,7 @@ export function AppShell<T>({ toolName, expandable = false, children }: AppShell
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
   // The resource already says which modes an expandable view supports. The
   // view says it too, the older way, for hosts that do not read the resource's.
-  const [app] = useState(() => new App({ name: "OpenAlex", version: "1.0.2" }, expandable ? { availableDisplayModes: EXPANDABLE_MODES } : {}));
+  const [app] = useState(() => new App({ name: "OpenAlex", version: "1.1.0" }, expandable ? { availableDisplayModes: EXPANDABLE_MODES } : {}));
   const [display, setDisplay] = useState(INLINE);
   const [switching, setSwitching] = useState(false);
   const args = useRef<Record<string, unknown>>({});
