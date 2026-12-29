@@ -311,13 +311,15 @@ const keywordSearch: KeywordSearchOutput = {
 
 const references: ResolveReferencesOutput = {
   results: [
-    { index: 1, input: "Example A, Sample B. An invented study of sample titles in preview data. J Preview Data. 2025. doi:10.1234/preview.0", status: "matched", method: "doi", work: work(0), is_retracted: false, is_withdrawn: false, title_similarity: 1, notes: [] },
-    { index: 2, input: "Sample B (2024) Placeholder findings on the layout of result cards.", status: "likely", method: "title_search", work: work(1), is_retracted: true, is_withdrawn: false, title_similarity: 0.86, notes: ["This work has been retracted."] },
-    { index: 3, input: "Placeholder C. Example record with a longer title, 2023.", status: "possible", method: "semantic_search", work: work(2), is_retracted: false, is_withdrawn: false, title_similarity: 0.48, notes: ["The year in the reference differs from the work's."] },
-    { index: 4, input: "Invented D. A paper that does not exist anywhere. 2022.", status: "not_found", method: null, work: null, is_retracted: false, is_withdrawn: false, title_similarity: null, notes: [] },
-    { index: 5, input: "doi:10.1234/broken", status: "error", method: null, work: null, is_retracted: false, is_withdrawn: false, title_similarity: null, notes: ["The lookup failed; try again."] },
+    { index: 1, input: "Example A, Sample B. An invented study of sample titles in preview data. J Preview Data. 2025. doi:10.1234/preview.0", status: "matched", method: "doi", work: work(0), work_is_basic: false, problems: [], is_retracted: false, is_withdrawn: false, title_similarity: null, notes: [] },
+    { index: 2, input: "Sample B (2024) Placeholder findings on the layout of result cards.", status: "likely", method: "title_search", work: work(1), work_is_basic: false, problems: [], is_retracted: true, is_withdrawn: false, title_similarity: 0.86, notes: ["This work has been retracted."] },
+    { index: 3, input: "Placeholder C. Example record with a longer title, 2023.", status: "possible", method: "reference_text", work: work(2), work_is_basic: false, problems: [{ field: "authors", label: "Authors differ" }], is_retracted: false, is_withdrawn: false, title_similarity: null, notes: ["None of the authors printed is an author of this work."] },
+    { index: 4, input: "Invented D. A paper that does not exist anywhere. 2022.", status: "not_found", method: null, work: null, work_is_basic: false, problems: [], is_retracted: false, is_withdrawn: false, title_similarity: null, notes: [] },
+    { index: 5, input: "doi:10.1234/broken", status: "error", method: null, work: null, work_is_basic: false, problems: [], is_retracted: false, is_withdrawn: false, title_similarity: null, notes: ["The lookup failed; try again."] },
+    { index: 6, input: "Example A, Sample B. An invented study of sample titles in preview data. J Preview Data. 2019. doi:10.1234/preview.9", status: "matched", method: "reference_text", work: work(3), work_is_basic: true, problems: [{ field: "identifier", label: "DOI belongs to another work" }, { field: "year", label: "Year differs" }], is_retracted: false, is_withdrawn: false, title_similarity: null, notes: ["The printed DOI 10.1234/preview.9 belongs to a different work.", "10.1234/preview.9 leads to “Another made-up record” (2021)."] },
   ],
-  summary: { total: 5, matched: 1, likely: 1, possible: 1, not_found: 1, errors: 1, retracted: 1, withdrawn: 0 },
+  notice: "Reference 2 was checked by this app's simpler check, not OpenAlex's reference check: OpenAlex reported an error. It can miss a wrong title, author or year when a reference's identifier is right.",
+  summary: { total: 6, matched: 2, with_problems: 1, likely: 1, possible: 1, not_found: 1, errors: 1, retracted: 1, withdrawn: 0 },
 };
 
 const reviews: GetReviewsOutput = {

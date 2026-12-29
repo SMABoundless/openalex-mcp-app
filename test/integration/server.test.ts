@@ -1,5 +1,6 @@
 // End-to-end tests: a real MCP client calls the real server, and OpenAlex is
 // replaced by canned replies. They check what a host would see.
+import "../helpers/without-key.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startHarness, textOf, get, post, work, list, type Route } from "../helpers/harness.js";
@@ -222,6 +223,7 @@ test("resolve_references finds a work by DOI, flags a retraction, and reports a 
     assert.match(data.results[1].notes[0], /not in OpenAlex/);
     assert.equal(data.summary.retracted, 1);
     assert.match(textOf(result), /\*\*Found\*\* · RETRACTED/);
+    assert.equal((result.structuredContent as { notice: string | null }).notice, null, "bare identifiers lose nothing without a key");
   });
 });
 
@@ -267,6 +269,8 @@ test("resolve_references asks for pulled works when searching by title, and flag
     assert.match(textOf(result), /· RETRACTED/);
     assert.match(textOf(result), /· WITHDRAWN OR REMOVED/);
     assert.match(textOf(result), /1 retracted\. 1 withdrawn or removed\./);
+    const { notice } = result.structuredContent as { notice: string | null };
+    assert.match(notice ?? "", /simpler check, not OpenAlex's reference check: it needs an OPENALEX_API_KEY, and none is set\./);
   });
 });
 

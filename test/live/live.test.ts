@@ -5,7 +5,7 @@
 // changed query-language rule or a moved endpoint passes every offline test.
 //
 // Run with `npm run test:live` before a release. They need OPENALEX_API_KEY
-// and spend about two cents of its daily budget, so they are not part of
+// and spend about three cents of its daily budget, so they are not part of
 // `npm test` or the automated checks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -123,4 +123,18 @@ test("snowballing from two seeds reads both directions, ranks by seeds linked an
     assert.equal(c.work.type, "review");
     assert.ok(c.work.publication_year >= 2020);
   }
+});
+
+test("the reference check names a wrong DOI, a wrong year and a retraction", { skip }, async () => {
+  const data = await call("openalex_resolve_references", { references: [
+    "Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ. 2021;372:n71. https://doi.org/10.1038/nature14539",
+    "LeCun Y, Bengio Y, Hinton G. Deep learning. Nature. 2019;521:436-444. https://doi.org/10.1038/nature14539",
+    "Wakefield AJ, Murch SH, Anthony A, et al. Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children. Lancet. 1998;351:637-641. doi:10.1016/S0140-6736(97)11096-0",
+  ] });
+  assert.equal(data.notice, null, "OpenAlex's own check was used");
+  assert.deepEqual(data.results.map((r: any) => r.status), ["matched", "matched", "matched"]);
+  assert.match(data.results[0].work.doi, /10\.1136\/bmj\.n71$/);
+  assert.deepEqual(data.results.map((r: any) => r.problems.map((p: any) => p.label)), [["DOI belongs to another work"], ["Year differs"], []]);
+  assert.equal(data.results[2].is_retracted, true);
+  assert.ok(data.results.every((r: any) => !r.work_is_basic), "the full records were read");
 });

@@ -33,7 +33,7 @@ Ask your assistant to search the literature, look up a paper, follow its citatio
 | `openalex_get_funder` | One funder by OpenAlex ID or ROR: metrics, awards, funded works per year |
 | `openalex_group_works` | Count works by year, type, open access status, author, institution, country, journal, publisher, funder, subject, keyword, language and more |
 | `openalex_analyze_works` | One-call overview of a set of works: total, mean and median citations, field-weighted impact, output per year, open access share, leading fields, authors, institutions, countries, journals and funders, international co-authorship, most cited works |
-| `openalex_resolve_references` | Check up to 25 references (DOIs, PMIDs, PMCIDs or citations in any style) against OpenAlex and flag retracted, withdrawn or removed ones. OpenAlex hides these from ordinary searches; this tool asks for them |
+| `openalex_resolve_references` | Check up to 100 references (DOIs, PMIDs, PMCIDs or citations in any style) against OpenAlex: wrong DOIs, titles, authors and years, references that cannot be found, and retracted, withdrawn or removed works; see [Checking references](#checking-references) |
 | `openalex_get_reviews` | Open peer reviews linked to a work, with their text where the publisher serves it (eLife, Review Commons) |
 | `openalex_query` | Run a query written in OQL, OpenAlex's query language: several numbers at once, two-way breakdowns, thresholds, and lists of authors, institutions, publishers or funders |
 | `openalex_find_keywords` | Find the OpenAlex keywords that fit a topic, from key phrases or a description, with each keyword's most cited works |
@@ -64,7 +64,7 @@ The server runs without a key, but OpenAlex then gives it a small daily budget s
 Two tools make several requests per call:
 
 - `openalex_analyze_works` makes 14: about $0.0014 with a filter alone, about $0.014 with a keyword query.
-- `openalex_resolve_references` is free for references that carry a DOI, PMID, PMCID or OpenAlex ID. A citation without one is matched by its title and costs $0.001 to $0.003.
+- `openalex_resolve_references` costs $0.001 for each citation, so a list of 100 costs 10 cents. A bare DOI, PMID, PMCID or OpenAlex ID is free. Without a key, see [Checking references](#checking-references).
 
 `openalex_get_reviews` costs $0.0002 to list a work's reviews. Review text from eLife and Review Commons is fetched from those publishers and is free. Setting `paid_text` also downloads the full text OpenAlex stores for reviews from other publishers, at $0.01 each and at most 5 per call. That stored text is unreliable: in testing it was the review itself in one download of four, and otherwise the reviewed article or an empty file. The tool discards text that is not the review, but the charge still applies.
 
@@ -285,6 +285,19 @@ The reference checker has them too, on every reference that matched a work. Its 
 
 The buttons call `openalex_export_works` with the ticked IDs, so the file is the same as one asked for in conversation. In a host that does not let views call tools, the export buttons are not shown and `Copy IDs` remains.
 
+## Checking references
+
+`openalex_resolve_references` takes references as printed, in any style, and gives each a status, the matching work, and what the reference gets wrong. With an API key, citations go to OpenAlex's own [reference check](https://help.openalex.org/api/checking-references), up to 100 in a call.
+
+- **Found is not the same as right.** A work can be found although the reference gives another paper's DOI or the wrong year. Each error is shown beside the status: "DOI belongs to another work", "Title differs", "Authors differ", "Year differs".
+- **Not found does not prove a reference is invented.** Books, reports and older works are less well covered.
+- **Retracted, withdrawn and removed works are flagged.** OpenAlex hides these from ordinary searches; this tool asks for them.
+- **A bare identifier is only looked up,** since there is nothing to compare it with. That is free.
+
+This app also has a simpler check of its own. It is used when no key is set (up to 25 references a call), and for any citation OpenAlex's check fails on or does not accept. The result then says which references it covered and why. It notices an identifier that leads to a differently titled work, but it can miss a wrong title, author or year when the identifier is right. It is free for references with an identifier; a citation without one costs $0.001 to $0.003. If OpenAlex's check fails on a long list, at most 25 citations without an identifier are searched for in one call, and the rest are marked as not checked.
+
+Privacy: OpenAlex passes the citations it checks through an AI model run by an outside provider. It says that neither keeps them, except that their words can stay in an error log for up to 30 days. To keep a list away from that provider, check it by bare DOIs, or run the server without a key.
+
 ## Snowballing
 
 `openalex_snowball_works` starts from works already known to be relevant (the seeds, up to 50, by OpenAlex ID, DOI, PMID or PMCID). It gathers the works they cite and the works that cite them, removes repeats and the seeds themselves, and puts first the works linked to the most seeds. A work tied to several seeds is likely to belong with them whatever words it uses, so this finds works a keyword search misses.
@@ -341,7 +354,7 @@ npm run dev             # rebuild server and views on change
 npm run build           # type-check the views, then build server and views
 npm test                # unit tests and end-to-end tests; offline, a few seconds
 npm run typecheck:test  # type-check the tests and scripts, which neither npm test nor the build does
-npm run test:live       # tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about two cents
+npm run test:live       # tests against the real OpenAlex API; needs OPENALEX_API_KEY, costs about three cents
 npm run preview         # writes dist/preview/*.html: each view with made-up data, to open in a browser
 ```
 

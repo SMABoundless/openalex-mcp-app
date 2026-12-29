@@ -22,7 +22,10 @@ const METHOD: Record<NonNullable<ResolvedReference["method"]>, string> = {
   doi: "by DOI",
   pmid: "by PMID",
   pmcid: "by PMCID",
+  arxiv: "by arXiv ID",
   openalex_id: "by OpenAlex ID",
+  identifier: "by identifier",
+  reference_text: "by its text",
   title_search: "by title",
   semantic_search: "by meaning",
 };
@@ -55,6 +58,7 @@ function ReferenceRow({ item, selected, onToggle, selectionFull }: ReferenceRowP
         <span class={`badge ${status.cls}`}>{status.label}</span>
         {item.is_retracted && <span class="badge status-bad">Retracted</span>}
         {item.is_withdrawn && <span class="badge status-bad">Withdrawn or removed</span>}
+        {item.problems.map((p, i) => <span class="badge status-warn" key={i}>{p.label}</span>)}
         {item.method && <span class="muted">{METHOD[item.method]}</span>}
       </div>
       <div class="card-meta reference-input">{item.input}</div>
@@ -71,7 +75,7 @@ function ReferenceRow({ item, selected, onToggle, selectionFull }: ReferenceRowP
             {formatAuthors(work)}
             {work.publication_year && <> &middot; {work.publication_year}</>}
             {work.source && <> &middot; {work.source.name}</>}
-            <> &middot; cited by {formatNumber(work.cited_by_count)}</>
+            {!item.work_is_basic && <> &middot; cited by {formatNumber(work.cited_by_count)}</>}
             <> &middot; {shortId(work.id)}</>
           </div>
         </div>
@@ -93,6 +97,7 @@ function References({ data, ctx }: { data: ResolveReferencesOutput; ctx: ShellCo
       </header>
       <section class="metrics-row">
         <MetricBadge label="Found" value={s.matched} />
+        {s.with_problems > 0 && <MetricBadge label="Found with errors" value={s.with_problems} />}
         <MetricBadge label="Likely" value={s.likely} />
         <MetricBadge label="Possible" value={s.possible} />
         <MetricBadge label="Not found" value={s.not_found} />
@@ -100,6 +105,7 @@ function References({ data, ctx }: { data: ResolveReferencesOutput; ctx: ShellCo
         {s.retracted > 0 && <MetricBadge label="Retracted" value={s.retracted} />}
         {s.withdrawn > 0 && <MetricBadge label="Withdrawn or removed" value={s.withdrawn} />}
       </section>
+      {data.notice && <div class="notice" role="note">{data.notice}</div>}
       {works.length > 0 && (
         <SelectionBar
           works={works}
@@ -123,7 +129,7 @@ function References({ data, ctx }: { data: ResolveReferencesOutput; ctx: ShellCo
       ))}
       <p class="muted table-note">
         "Not found" means nothing close enough is in OpenAlex. It does not prove a reference is invented: books and
-        older works are less well covered.
+        older works are less well covered. "Found" means the work exists, not that every detail of the reference is right.
       </p>
     </div>
   );

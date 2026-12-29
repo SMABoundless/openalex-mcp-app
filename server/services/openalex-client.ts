@@ -92,6 +92,15 @@ export class OpenAlexError extends Error {
   }
 }
 
+// Reasons OpenAlex gives with a 429 that a short wait does not cure
+const SPENT_REASONS = new Set(["insufficient_credits", "daily_budget"]);
+const PACED_REASON = "first_dollar";
+
+/** The reason OpenAlex gives in the body of a refusal, such as "insufficient_credits"; null when it gives none. */
+function refusalReason(body: string): string | null {
+  return body.match(/"reason"\s*:\s*"([a-z_]+)"/)?.[1] ?? null;
+}
+
 function buildError(status: number, body: string, budget: Budget | null): OpenAlexError {
   const error = describeError(status, body, budget);
   return new OpenAlexError(error.message, status, body.slice(0, 8000));
@@ -108,6 +117,13 @@ function describeError(status: number, body: string, budget: Budget | null): Ope
         `OpenAlex daily budget used up${budgetText}.${KEY_HINT || " Wait for the reset or add credit to the key."}`,
         status
       );
+    }
+    const reason = refusalReason(body);
+    if (reason && SPENT_REASONS.has(reason)) {
+      return new OpenAlexError(`What is left of the OpenAlex daily budget does not cover this request${budgetText}.${KEY_HINT}`, status);
+    }
+    if (reason === PACED_REASON) {
+      return new OpenAlexError("OpenAlex limits how fast a new account can spend its first dollar. Try again in a few minutes.", status);
     }
     return new OpenAlexError(
       `OpenAlex is rate-limiting requests right now${budgetText}. Try again in a few seconds.${KEY_HINT}`,
@@ -179,7 +195,10 @@ export async function openalexRequest<T>(options: RequestOptions): Promise<T> {
  * Sends a request to OpenAlex, with the retry, budget tracking and error
  * handling every call shares. Resolves only with a successful response.
  */
-async function send(url: URL, init: { method?: "GET" | "POST"; body?: string } = {}): Promise<Response> {
+async function send(
+  url: URL,
+  init: { method?: "GET" | "POST"; body?: string; timeoutMs?: number; keyInHeader?: boolean } = {}
+): Promise<Response> {
   // Short bursts can trip the per-second limit; those are worth a brief retry.
   // A spent daily budget is not, so it fails immediately.
   for (let attempt = 0; ; attempt++) {
@@ -188,13 +207,18 @@ async function send(url: URL, init: { method?: "GET" | "POST"; body?: string } =
       response = await fetch(url, {
         method: init.method ?? "GET",
         body: init.body,
+        signal: init.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
         headers: {
           "Accept": "application/json",
           "User-Agent": "openalex-mcp-app/1.0.2",
-          ...(init.body != null ? { "Content-Type": "application/json" } : {})
+          ...(init.body != null ? { "Content-Type": "application/json" } : {}),
+          ...(init.keyInHeader && OPENALEX_API_KEY ? { "Authorization": `Bearer ${OPENALEX_API_KEY}` } : {})
         }
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new OpenAlexError(`OpenAlex did not answer within ${Math.round(init.timeoutMs! / 1000)} seconds.`, 0);
+      }
       // Deliberately not including the cause: it can contain the request URL,
       // which carries the API key.
       throw new OpenAlexError("Could not reach the OpenAlex API (network error).", 0);
@@ -207,28 +231,35 @@ async function send(url: URL, init: { method?: "GET" | "POST"; body?: string } =
 
     if (response.ok) return response;
 
-    const budgetSpent = budget != null && budget.remainingUsd <= 0;
-    if (response.status === 429 && !budgetSpent && attempt < MAX_RETRIES) {
-      await response.body?.cancel().catch(() => {});
+    const errorText = await response.text().catch(() => "");
+    const reason = refusalReason(errorText);
+    const waitIsUseless = (budget != null && budget.remainingUsd <= 0)
+      || (reason != null && (SPENT_REASONS.has(reason) || reason === PACED_REASON));
+    if (response.status === 429 && !waitIsUseless && attempt < MAX_RETRIES) {
       const retryAfter = Number.parseFloat(response.headers.get("retry-after") ?? "");
       const waitMs = Number.isFinite(retryAfter) ? Math.min(retryAfter * 1000, 5000) : 600 * 2 ** attempt;
       await new Promise(resolve => setTimeout(resolve, waitMs + Math.random() * 250));
       continue;
     }
 
-    const errorText = await response.text().catch(() => "");
     throw buildError(response.status, errorText, budget);
   }
 }
 
 /**
  * POST a JSON body to the API. `path` is "" for the root, which runs a query
- * written in OQL, or "query", which checks one without running it.
+ * written in OQL, "query", which checks one without running it, or
+ * "references/check". `keyInHeader` sends the key as a bearer token, which is
+ * how the reference check asks for it.
  */
-export async function openalexPost<T>(path: "" | "query", body: Record<string, unknown>): Promise<T> {
+export async function openalexPost<T>(
+  path: "" | "query" | "references/check",
+  body: Record<string, unknown>,
+  options: { timeoutMs?: number; keyInHeader?: boolean } = {}
+): Promise<T> {
   const url = new URL(`${API_BASE_URL}/${path}`);
-  if (OPENALEX_API_KEY) url.searchParams.set("api_key", OPENALEX_API_KEY);
-  const response = await send(url, { method: "POST", body: JSON.stringify(body) });
+  if (OPENALEX_API_KEY && !options.keyInHeader) url.searchParams.set("api_key", OPENALEX_API_KEY);
+  const response = await send(url, { method: "POST", body: JSON.stringify(body), ...options });
   return response.json() as Promise<T>;
 }
 
