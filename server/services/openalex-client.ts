@@ -210,7 +210,7 @@ async function send(
         signal: init.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
         headers: {
           "Accept": "application/json",
-          "User-Agent": "openalex-mcp-app/1.0.2",
+          "User-Agent": "openalex-mcp-app/1.1.0",
           ...(init.body != null ? { "Content-Type": "application/json" } : {}),
           ...(init.keyInHeader && OPENALEX_API_KEY ? { "Authorization": `Bearer ${OPENALEX_API_KEY}` } : {})
         }
