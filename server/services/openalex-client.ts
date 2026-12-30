@@ -5,7 +5,8 @@ import {
   OPENALEX_API_KEY,
   DEFAULT_PER_PAGE,
   API_MAX_PER_PAGE,
-  MAX_PAGED_RESULTS
+  MAX_PAGED_RESULTS,
+  REQUEST_TIMEOUT_MS
 } from "../constants.js";
 import type { PaginationInfo } from "../output-types.js";
 
@@ -187,18 +188,27 @@ export async function openalexRequest<T>(options: RequestOptions): Promise<T> {
     }
   }
 
-  const response = await send(url);
-  return response.json() as Promise<T>;
+  return send(url, response => response.json() as Promise<T>);
+}
+
+const isTimeout = (error: unknown): boolean => error instanceof Error && error.name === "TimeoutError";
+
+function timeoutError(timeoutMs: number): OpenAlexError {
+  return new OpenAlexError(`OpenAlex did not answer within ${Math.round(timeoutMs / 1000)} seconds. Try again shortly.`, 0);
 }
 
 /**
- * Sends a request to OpenAlex, with the retry, budget tracking and error
- * handling every call shares. Resolves only with a successful response.
+ * Sends a request to OpenAlex, with the time limit, retry, budget tracking and
+ * error handling every call shares. `read` takes what is wanted from a
+ * successful response; it runs here because the time limit covers the body
+ * too, which can stall after the headers have arrived.
  */
-async function send(
+async function send<T>(
   url: URL,
+  read: (response: Response) => Promise<T>,
   init: { method?: "GET" | "POST"; body?: string; timeoutMs?: number; keyInHeader?: boolean } = {}
-): Promise<Response> {
+): Promise<T> {
+  const timeoutMs = init.timeoutMs ?? REQUEST_TIMEOUT_MS;
   // Short bursts can trip the per-second limit; those are worth a brief retry.
   // A spent daily budget is not, so it fails immediately.
   for (let attempt = 0; ; attempt++) {
@@ -207,7 +217,7 @@ async function send(
       response = await fetch(url, {
         method: init.method ?? "GET",
         body: init.body,
-        signal: init.timeoutMs ? AbortSignal.timeout(init.timeoutMs) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
         headers: {
           "Accept": "application/json",
           "User-Agent": "openalex-mcp-app/1.1.0",
@@ -216,9 +226,7 @@ async function send(
         }
       });
     } catch (error) {
-      if (error instanceof Error && error.name === "TimeoutError") {
-        throw new OpenAlexError(`OpenAlex did not answer within ${Math.round(init.timeoutMs! / 1000)} seconds.`, 0);
-      }
+      if (isTimeout(error)) throw timeoutError(timeoutMs);
       // Deliberately not including the cause: it can contain the request URL,
       // which carries the API key.
       throw new OpenAlexError("Could not reach the OpenAlex API (network error).", 0);
@@ -229,7 +237,13 @@ async function send(
     const cost = Number.parseFloat(response.headers.get("x-ratelimit-cost-usd") ?? "");
     if (Number.isFinite(cost) && cost > 0) spent += cost;
 
-    if (response.ok) return response;
+    if (response.ok) {
+      try {
+        return await read(response);
+      } catch (error) {
+        throw isTimeout(error) ? timeoutError(timeoutMs) : error;
+      }
+    }
 
     const errorText = await response.text().catch(() => "");
     const reason = refusalReason(errorText);
@@ -259,8 +273,7 @@ export async function openalexPost<T>(
 ): Promise<T> {
   const url = new URL(`${API_BASE_URL}/${path}`);
   if (OPENALEX_API_KEY && !options.keyInHeader) url.searchParams.set("api_key", OPENALEX_API_KEY);
-  const response = await send(url, { method: "POST", body: JSON.stringify(body), ...options });
-  return response.json() as Promise<T>;
+  return send(url, response => response.json() as Promise<T>, { method: "POST", body: JSON.stringify(body), ...options });
 }
 
 /**
@@ -270,8 +283,7 @@ export async function openalexPost<T>(
 export async function fetchStoredFullText(workId: string): Promise<string> {
   const url = new URL(`${CONTENT_BASE_URL}/works/${shortId(workId)}.grobid-xml`);
   if (OPENALEX_API_KEY) url.searchParams.set("api_key", OPENALEX_API_KEY);
-  const response = await send(url);
-  return response.text();
+  return send(url, response => response.text());
 }
 
 /** The query a response answered, written in OQL, when OpenAlex reports it. */
