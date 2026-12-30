@@ -10,10 +10,13 @@ import { get, list, startHarness, textOf, work, type Harness } from "../helpers/
 /** Makes every time limit run out at once; returns the limits that were asked for. */
 function shortenLimits(t: TestContext): number[] {
   const asked: number[] = [];
-  const real = AbortSignal.timeout.bind(AbortSignal);
   t.mock.method(AbortSignal, "timeout", (ms: number) => {
     asked.push(ms);
-    return real(20);
+    // An ordinary timer, because the real one does not keep Node running, and
+    // with no connection open nothing else here would
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), 20);
+    return controller.signal;
   });
   return asked;
 }
