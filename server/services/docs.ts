@@ -121,12 +121,15 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
 
   const url = `${DOCS_HOST}/${DOC_TOPICS[topic].path}.md`;
   let response: Response;
+  let body: string;
   try {
     response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.1.1" }
     });
+    // Read here, because the connection can also fail partway through the page
+    body = await response.text();
   } catch {
     // A page fetched earlier is better than none, even if it is more than a day old
     if (cached) return cached;
@@ -136,7 +139,6 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
     if (cached) return cached;
     throw new Error(`The OpenAlex documentation site returned ${response.status} for this page. It is at ${docUrl(topic)}`);
   }
-  const body = await response.text();
   if (body.length > MAX_BYTES) throw new Error(`The documentation page is larger than expected. Read it at ${docUrl(topic)}`);
   const entry = { markdown: cleanMarkdown(body), fetchedAt: now };
   cache.set(topic, entry);
