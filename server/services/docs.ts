@@ -135,7 +135,7 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
     response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.1.1" }
+      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.1.2" }
     });
     // Read here, because the connection can also fail partway through the page
     body = await response.text();
