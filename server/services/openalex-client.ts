@@ -197,6 +197,16 @@ function timeoutError(timeoutMs: number): OpenAlexError {
   return new OpenAlexError(`OpenAlex did not answer within ${Math.round(timeoutMs / 1000)} seconds. Try again shortly.`, 0);
 }
 
+/** Why a successful reply gave nothing: a page in place of the JSON, or a connection that closed partway. */
+function unreadableReply(error: unknown): OpenAlexError {
+  return new OpenAlexError(
+    error instanceof SyntaxError
+      ? "OpenAlex sent a reply that could not be read. It may be down for maintenance; try again shortly."
+      : "The connection to OpenAlex closed before the whole reply arrived. Try again shortly.",
+    0
+  );
+}
+
 /**
  * Sends a request to OpenAlex, with the time limit, retry, budget tracking and
  * error handling every call shares. `read` takes what is wanted from a
@@ -241,7 +251,7 @@ async function send<T>(
       try {
         return await read(response);
       } catch (error) {
-        throw isTimeout(error) ? timeoutError(timeoutMs) : error;
+        throw isTimeout(error) ? timeoutError(timeoutMs) : unreadableReply(error);
       }
     }
 
