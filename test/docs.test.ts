@@ -9,6 +9,7 @@ import {
   parseHeadings,
   findSections,
   introduction,
+  isDocumentation,
   outline
 } from "../server/services/docs.js";
 
@@ -96,4 +97,16 @@ test("introduction is the text before the first section, and outline indents by 
     outline(parseHeadings(PAGE)),
     "- Search\n  - Boolean operators\n    - Wildcards\n    - Proximity\n  - Keywords in search\n  - key versus name"
   );
+});
+
+test("isDocumentation tells a documentation page from what a site sends in its place", () => {
+  assert.equal(isDocumentation(PAGE), true);
+  assert.equal(isDocumentation("<Note>Beta</Note>\n\n# Search\n\nText."), true, "a page may open with a tag of its own");
+
+  assert.equal(isDocumentation("<!DOCTYPE html><html><body><h1>Maintenance</h1></body></html>"), false);
+  assert.equal(isDocumentation("<html>\n<style>\n# not a heading\n</style>\n</html>"), false, "a line in a web page can look like a heading");
+  assert.equal(isDocumentation('<?xml version="1.0"?>\n<html></html>'), false);
+  assert.equal(isDocumentation("Service unavailable"), false);
+  assert.equal(isDocumentation('{"error":"unavailable"}'), false);
+  assert.equal(isDocumentation(""), false);
 });

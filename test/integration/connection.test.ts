@@ -4,7 +4,7 @@
 import "../helpers/without-key.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clearDocsCache } from "../../server/services/docs.js";
+import { clearDocsCache, fetchDoc } from "../../server/services/docs.js";
 import { startHarness, textOf, type Harness } from "../helpers/harness.js";
 
 type Fetch = typeof fetch;
@@ -53,4 +53,33 @@ test("a documentation page cut off partway gives its address", () => withFetch(c
   const result = await client.callTool({ name: "openalex_read_docs", arguments: { topic: "oql" } });
   assert.equal(result.isError, true);
   assert.equal(textOf(result), "Error reading the documentation: Could not reach the OpenAlex documentation site. The page is at https://help.openalex.org/access/oql/");
+}));
+
+const markdown = (text: string): Fetch => (async () => new Response(text, { headers: { "content-type": "text/markdown" } })) as Fetch;
+
+for (const [what, replacement] of [["a web page", page], ["an empty reply", markdown("")]] as [string, Fetch][]) {
+  test(`${what} in place of the documentation is explained, and not kept`, () => withFetch(replacement, async ({ client }) => {
+    clearDocsCache();
+    const read = () => client.callTool({ name: "openalex_read_docs", arguments: { topic: "oql" } });
+    const refused = await read();
+    assert.equal(refused.isError, true);
+    assert.equal(textOf(refused), "Error reading the documentation: The OpenAlex documentation site sent something other than the documentation. It may be down for maintenance; try again shortly. The page is at https://help.openalex.org/access/oql/");
+
+    globalThis.fetch = markdown("# Overview\n\nBack again.");
+    const answered = await read();
+    assert.notEqual(answered.isError, true);
+    assert.match(textOf(answered), /Back again\./);
+  }));
+}
+
+test("a documentation page read earlier is used when a web page comes in its place", () => withFetch(markdown("# Overview\n\nEarlier."), async () => {
+  clearDocsCache();
+  const DAY = 24 * 60 * 60 * 1000;
+  const first = await fetchDoc("oql", 0);
+  globalThis.fetch = page;
+  assert.deepEqual(await fetchDoc("oql", DAY + 1), first);
+
+  globalThis.fetch = markdown("# Overview\n\nNewer.");
+  assert.deepEqual(await fetchDoc("oql", DAY + 2), { markdown: "# Overview\n\nNewer.", fetchedAt: DAY + 2 }, "the old page is not counted as fetched again");
+  clearDocsCache();
 }));
