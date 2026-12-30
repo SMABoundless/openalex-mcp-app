@@ -86,6 +86,15 @@ export function findSections(markdown: string, wanted: string): { heading: DocHe
   return found.map(({ heading, text }) => ({ heading, text }));
 }
 
+/**
+ * Whether cleaned text is a documentation page. A site that is down can answer
+ * with a web page, or nothing, and a status that says all is well. Every
+ * documentation page has headings.
+ */
+export function isDocumentation(markdown: string): boolean {
+  return !/^<(?:!doctype|html|head|body|\?xml)\b/i.test(markdown) && parseHeadings(markdown).length > 0;
+}
+
 /** The page's opening: everything before its first heading below the title. */
 export function introduction(markdown: string): string {
   const lines = markdown.split("\n");
@@ -126,7 +135,7 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
     response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.1.1" }
+      headers: { "Accept": "text/markdown, text/plain", "User-Agent": "openalex-mcp-app/1.1.2" }
     });
     // Read here, because the connection can also fail partway through the page
     body = await response.text();
@@ -140,7 +149,13 @@ export async function fetchDoc(topic: DocTopic, now: number = Date.now()): Promi
     throw new Error(`The OpenAlex documentation site returned ${response.status} for this page. It is at ${docUrl(topic)}`);
   }
   if (body.length > MAX_BYTES) throw new Error(`The documentation page is larger than expected. Read it at ${docUrl(topic)}`);
-  const entry = { markdown: cleanMarkdown(body), fetchedAt: now };
+  const markdown = cleanMarkdown(body);
+  if (!isDocumentation(markdown)) {
+    // Not kept, so the next call asks the site again
+    if (cached) return cached;
+    throw new Error(`The OpenAlex documentation site sent something other than the documentation. It may be down for maintenance; try again shortly. The page is at ${docUrl(topic)}`);
+  }
+  const entry = { markdown, fetchedAt: now };
   cache.set(topic, entry);
   return entry;
 }
