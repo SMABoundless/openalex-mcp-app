@@ -92,6 +92,10 @@ export const ANALYZE_YEARS = 25;
 // Without one the app does the matching, a search or more for each citation.
 export const MAX_REFERENCES = OPENALEX_API_KEY ? 100 : 25;
 
+// How long one request to OpenAlex may take, its reply included. OpenAlex
+// recommends 30 seconds, and refuses a query it expects to need more than ten.
+export const REQUEST_TIMEOUT_MS = 30_000;
+
 // The lengths of reference OpenAlex's reference check accepts
 export const REFERENCE_CHECK_MIN_CHARS = 3;
 export const REFERENCE_CHECK_MAX_CHARS = 1000;
