@@ -19,7 +19,7 @@ import { INSTRUCTIONS } from "./instructions.js";
 
 /** Builds a server with every tool and view registered. Used by both transports and by the tests. */
 export function createServer(): McpServer {
-  const server = new McpServer({ name: "openalex-mcp-app", version: "1.1.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "openalex-mcp-app", version: "1.1.1" }, { instructions: INSTRUCTIONS });
   registerWorksTools(server);
   registerAuthorsTools(server);
   registerInstitutionsTools(server);

@@ -127,7 +127,7 @@ async function getExternal(url: string, redirect: "error" | "manual", accept: st
   return fetch(url, {
     redirect,
     signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: { "Accept": accept, "User-Agent": "openalex-mcp-app/1.1.0" }
+    headers: { "Accept": accept, "User-Agent": "openalex-mcp-app/1.1.1" }
   });
 }
 
