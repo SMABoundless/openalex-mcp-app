@@ -13,6 +13,9 @@ COPY ui/ ./ui/
 RUN npm run build
 
 ENV PORT=3000
+# Inside a container the server must listen beyond itself to be reached. Over HTTP
+# it then refuses to start without MCP_AUTH_TOKEN or OAuth.
+ENV HOST=0.0.0.0
 
 EXPOSE 3000
 
