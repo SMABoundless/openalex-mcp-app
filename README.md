@@ -109,17 +109,21 @@ Add this to `claude_desktop_config.json` (on macOS: `~/Library/Application Suppo
 claude mcp add openalex --env OPENALEX_API_KEY=your-key -- node /absolute/path/to/openalex-mcp-app/dist/server/index.js
 ```
 
-## Run as a remote server
+## Run over HTTP
 
 ```bash
 TRANSPORT=http PORT=3000 OPENALEX_API_KEY=your-key npm start
 ```
 
+Started like this, the server listens on `127.0.0.1` and answers only this computer. It refuses requests addressed to any other name and requests from web pages or browser extensions, so a page open in your browser cannot use it.
+
+Once `MCP_AUTH_TOKEN` or OAuth is set (see below), it listens on every network interface, so that other computers can reach it. Set `HOST` to choose the address yourself. Without a secret or OAuth, the server will not start on an address other computers can reach, or on Render.
+
 The MCP endpoint is `POST /mcp`, and `GET /health` reports status. `render.yaml` and the `Dockerfile` deploy it to [Render](https://render.com); set `OPENALEX_API_KEY` in the service's environment settings, not in `render.yaml`.
 
 ### Protecting a remote server
 
-Without OAuth or a secret, anyone who knows the URL can run searches against your OpenAlex budget. Set `MCP_AUTH_TOKEN` to a long random value to enable shared-secret access to `/mcp`:
+Every search is charged to your OpenAlex budget, so a server other computers can reach needs OAuth or a secret. Set `MCP_AUTH_TOKEN` to a long random value to enable shared-secret access to `/mcp`:
 
 ```bash
 openssl rand -hex 32    # generates a suitable secret
@@ -185,8 +189,9 @@ The stdio transport is unchanged.
 | Variable | Purpose | Default |
 |---|---|---|
 | `OPENALEX_API_KEY` | Your OpenAlex API key | none (shared budget) |
-| `MCP_AUTH_TOKEN` | Shared secret for HTTP clients, independent of OAuth | none (open unless OAuth is configured) |
+| `MCP_AUTH_TOKEN` | Shared secret for HTTP clients, independent of OAuth | none (this computer only, unless OAuth is configured) |
 | `TRANSPORT` | `stdio` or `http` | `stdio` |
+| `HOST` | Address the HTTP transport listens on | `127.0.0.1`, or `0.0.0.0` once `MCP_AUTH_TOKEN` or OAuth is set |
 | `PORT` | Port for the HTTP transport | `3000` |
 | `FULL_TEXT_LINKS` | Where "Full text" links go: `libkey`, `resolver` or `off` | `libkey`, or `resolver` when `LINK_RESOLVER_URL` is set |
 | `LIBKEY_LIBRARY_ID` | Your library's LibKey number, to skip LibKey's "choose your library" step | none |

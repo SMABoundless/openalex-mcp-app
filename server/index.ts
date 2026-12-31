@@ -2,10 +2,10 @@
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import express from "express";
+import { httpAccess, localRequestsOnly } from "./http-access.js";
 import { installAuth } from "./oauth.js";
 import cors from "cors";
 import { createServer } from "./create-server.js";
-import { MCP_AUTH_TOKEN } from "./auth.js";
 import { describeFullTextConfig, fullTextConfig } from "./services/full-text.js";
 import { viewSettings } from "./services/view-settings.js";
 
@@ -25,7 +25,15 @@ async function runStdio(): Promise<void> {
 // ============================================
 
 async function runHTTP(): Promise<void> {
+  const { host, local, problem } = httpAccess(process.env);
+  if (problem) {
+    console.error(problem);
+    process.exit(1);
+  }
+
   const app = express();
+  // Before cors(), which would let any web page read the replies
+  if (local) app.use(localRequestsOnly);
   app.use(cors());
   app.use(express.json());
 
@@ -34,9 +42,6 @@ async function runHTTP(): Promise<void> {
   });
 
   const authorize = installAuth(app, process.env);
-  if (!MCP_AUTH_TOKEN && process.env.MCP_OAUTH_RESOURCE === undefined) {
-    console.error("Warning: HTTP access is open. Set MCP_AUTH_TOKEN or configure OAuth to protect your OpenAlex budget.");
-  }
   app.post("/mcp", authorize, async (req, res) => {
     const server = createServer();
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -46,8 +51,8 @@ async function runHTTP(): Promise<void> {
   });
 
   const port = parseInt(process.env.PORT || "3000");
-  app.listen(port, () => {
-    console.error(`OpenAlex MCP App running on http://localhost:${port}/mcp`);
+  app.listen(port, host, () => {
+    console.error(`OpenAlex MCP App running on http://${host}:${port}/mcp`);
   });
 }
 
